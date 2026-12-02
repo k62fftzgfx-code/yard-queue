@@ -3875,11 +3875,12 @@ window.YQ_TASKS = (function () {
     refresh(false).then(draw, draw);
   }
   if (WORKER) bootWorker();
-  /* how many people of this shift's crew(s) unload: from the Workers list (helpers and viewers do not count) */
+  /* how many people of this shift's crew(s) work: from the Workers list, workers only */
   function crewCount(shf) {
     if (!S.me || !S.workers.length) return 0;
     var on = crewsOn(shf);
-    return S.workers.filter(function (w) { return w.role !== 'helper' && w.role !== 'viewer' && (!on || !w.crew || on.set.indexOf(w.crew) >= 0); }).length;
+    /* productive people only: supervisors, admins, helpers and viewers do not count */
+    return S.workers.filter(function (w) { return w.role === 'worker' && (!on || !w.crew || on.set.indexOf(w.crew) >= 0); }).length;
   }
   return { row: row, shipRow: shipRow, render: render, crewCount: crewCount, _s: S };
 })();
