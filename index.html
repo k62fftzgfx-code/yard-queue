@@ -1653,6 +1653,9 @@ header > div:first-child { flex: 1 0 auto; }
 .cx-pt3 { color: var(--ok); font-weight: 600; } .cx-pt3.hot { color: var(--hot); }
 .cx-done summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font: 600 13px var(--font-body); color: var(--muted); }
 .cx-done .cx-grid { margin-top: 6px; }
+.cx-pooldet[open] > summary { margin-bottom: 4px; }
+.cx-pooldet[open] > :not(summary) { animation: cx-fade .3s ease both; }
+.cx-pooldet .cx-pgrid { margin-bottom: 6px; }
 @keyframes cx-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .cx-fade > * { animation: cx-fade .35s cubic-bezier(.25, .9, .35, 1) both; }
 .cx-fade > :nth-child(n+3) { animation-delay: .04s; }
@@ -7072,7 +7075,7 @@ window.YQ_TASKS = (function () {
   function T(x) { return typeof yqT === 'function' ? yqT(x) : x; }
   var WDS = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'], H2 = 2 * 3600000, HOUR = 3600000;
   var HORIZON = 24; try { HORIZON = +localStorage.getItem('yq_cx_h') === 48 ? 48 : 24; } catch (e) {}
-  var PREVH = null, OPEN = {}, SEL = null, EXPANDED = null;
+  var PREVH = null, OPEN = {}, SEL = null, EXPANDED = null, POOLOPEN = false;
   function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function dayLbl(d, now) {
     var day = new Date(d.getFullYear(), d.getMonth(), d.getDate()), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dd = Math.round((day - t0) / 86400000);
@@ -7481,7 +7484,11 @@ window.YQ_TASKS = (function () {
     }
     var pool = M.pool.filter(function (o) { return ok(o.lane); });
     if (pool.length) {
-      cont.appendChild(el('h3', 'cx-h3', T('Ще не розподілено')));
+      /* folded by default; stays open only while the person keeps it open */
+      var totR = pool.reduce(function (s0, x) { return s0 + x.rem; }, 0), totY = pool.filter(function (x) { return x.ls.yd; }).reduce(function (s0, x) { return s0 + x.rem; }, 0);
+      var pd = el('details', 'cx-done cx-pooldet'); pd.open = POOLOPEN;
+      pd.appendChild(el('summary', null, T('Ще не розподілено · ') + pool.length + T(' вант. · ') + totR + T(' пал. · на ярді ') + totY));
+      pd.addEventListener('toggle', function () { POOLOPEN = pd.open; });
       var lane = null, pg = null;
       pool.forEach(function (o) {
         if (o.lane !== lane) {
@@ -7489,10 +7496,11 @@ window.YQ_TASKS = (function () {
           var ln = pool.filter(function (x) { return x.lane === lane; }), yd = ln.filter(function (x) { return x.ls.yd; });
           var hd2 = el('div', 'cx-plane'); hd2.appendChild(el('b', null, lane || '—'));
           hd2.appendChild(el('span', null, ln.length + T(' вант. · ') + ln.reduce(function (s0, x) { return s0 + x.rem; }, 0) + T(' пал. · на ярді ') + yd.reduce(function (s0, x) { return s0 + x.rem; }, 0)));
-          cont.appendChild(hd2); pg = el('div', 'cx-pgrid'); cont.appendChild(pg);
+          pd.appendChild(hd2); pg = el('div', 'cx-pgrid'); pd.appendChild(pg);
         }
         pg.appendChild(poolTile(o, now));
       });
+      cont.appendChild(pd);
     }
     var dn = M.done.filter(function (c) { return ok(c.code) && (!c.deadline || c.deadline > now - 36 * HOUR); });
     if (dn.length) {
