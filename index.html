@@ -1554,6 +1554,17 @@ body:not(.cx) #tlBox { display: none !important; }
 .cx-sep:first-child { border-top: 0; padding-top: 0; }
 .cx-sep b { font: 600 13px var(--font-body); } .cx-sep span { font-size: 12px; color: var(--muted); }
 .cx-sep.hot b { color: var(--hot); }
+.cx-tlw { display: flex; flex-direction: column; gap: 6px; }
+.cx-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--muted); padding: 0 2px; }
+.cx-lgi { display: inline-flex; align-items: center; gap: 5px; }
+.cx-lgb { display: inline-block; width: 16px; height: 8px; border-radius: 3px; background: color-mix(in srgb, var(--ok) 35%, transparent); box-shadow: inset -2px 0 0 var(--ok); }
+.cx-lgb.lv-warn { background: color-mix(in srgb, var(--warn) 35%, transparent); box-shadow: inset -2px 0 0 var(--warn); }
+.cx-lgb.lv-hot { background: color-mix(in srgb, var(--hot) 35%, transparent); box-shadow: inset -2px 0 0 var(--hot); }
+.cx-lgb.lv-run { background: color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: inset -2px 0 0 var(--accent); }
+.cx-lgb.lv-idle { background: transparent; outline: 1px dashed var(--muted); outline-offset: -1px; box-shadow: none; }
+.cx-sbt { position: absolute; width: 2px; height: 17px; border-radius: 1px; background: var(--ok); }
+.cx-sbt.lv-warn { background: var(--warn); } .cx-sbt.lv-hot { background: var(--hot); } .cx-sbt.lv-idle { display: none; }
+.cx-sam { position: absolute; width: 6px; height: 6px; margin-left: -3px; z-index: 2; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
 /* ── consolidation mode: the deconsolidation views step aside ── */
 body.cx .stickybar, body.cx #viewUnload, body.cx #viewShip, body.cx #viewCheck, body.cx #viewDone, body.cx #trucks, body.cx #bell { display: none !important; }
 body:not(.cx) #viewCons { display: none; }
@@ -6164,7 +6175,8 @@ window.YQ_TASKS = (function () {
     /* the consolidation planner shares the same people: hand it the trailers still to unload */
     try {
       window.YQ_DECON_T = { at: now, list: (typeof all !== 'undefined' ? all : allT).filter(function (t) { return !t.unloaded && !t.noTrip; }).map(function (t) {
-        return { trip: t.trip, yard: !!t.yard, working: !!t.working, arr: t.etaStart || t.etaEnd || null, sb: startBy(t), dur: unlDur(t) };
+        var sm = state.sam && state.sam[t.trip.toUpperCase()];
+        return { trip: t.trip, yard: !!t.yard, working: !!t.working, arr: t.etaStart || t.etaEnd || null, es: t.etaStart || null, ee: t.etaEnd || null, sam: sm && sm.eta || null, sb: startBy(t), dur: unlDur(t) };
       }) };
       if (window.YQ_CX) window.YQ_CX.render();
     } catch (e) {}
@@ -7104,7 +7116,7 @@ window.YQ_TASKS = (function () {
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function T(x) { return typeof yqT === 'function' ? yqT(x) : x; }
   var WDS = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'], H2 = 2 * 3600000, HOUR = 3600000;
-  var HORIZON = 24; try { HORIZON = +localStorage.getItem('yq_cx_h') === 48 ? 48 : 24; } catch (e) {}
+  var HORIZON = 24; try { var hh = +localStorage.getItem('yq_cx_h'); HORIZON = hh === 48 || hh === 96 ? hh : 24; } catch (e) {}
   var PREVH = null, PREVHD = null, OPEN = {}, SEL = null, EXPANDED = null, POOLOPEN = false;
   function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function dayLbl(d, now) {
@@ -7324,7 +7336,8 @@ window.YQ_TASKS = (function () {
     w.appendChild(bands);
     var rows = [], area = el('div', 'cx-tla');
     items.slice().sort(function (a, b) { return a.d - b.d; }).forEach(function (it) {
-      var a = pc(it.d.getTime() - H2), b = pc(it.d.getTime()), r = 0; while (rows[r] !== undefined && rows[r] > a - 0.5) r++; rows[r] = b + 6;
+      var lab0 = hhmm(it.d) + ' ' + (it.c ? short(it.c.trip) : it.t.truck);
+      var a = pc(it.d.getTime() - H2), b = pc(it.d.getTime()), r = 0; while (rows[r] !== undefined && rows[r] > a - 0.3) r++; rows[r] = Math.max(b, a + lab0.length * 0.68) + 1;
       var bad = issues(it, now).length, c = it.c, lv = bad ? 'hot' : c ? (c.wait ? 'warn' : 'ok') : (it.d - now < 12 * HOUR ? 'warn' : 'idle');
       var m = el('button', 'cx-mk lv-' + lv + (c && c.kind === 'I' ? ' rail' : '')); m.type = 'button';
       m.style.left = a + '%'; m.style.width = Math.max(1.2, b - a) + '%'; m.style.top = (r * 18) + 'px';
@@ -7420,32 +7433,36 @@ window.YQ_TASKS = (function () {
   function deconTimeline(now) {
     var D = window.YQ_DECON_T; if (!D || !D.list) return null;
     var until = now.getTime() + HORIZON * HOUR, t0 = now.getTime() - HOUR, span = until - t0, pc = function (t) { return Math.max(0, Math.min(100, (t - t0) / span * 100)); };
-    var w = el('section', 'cx-dtl'), hd = el('div', 'cx-dtlh'); hd.appendChild(el('b', null, T('Розвантаження на найближчі ') + HORIZON + T(' год')));
+    var w = el('section', 'cx-dtl'), hd = el('div', 'cx-dtlh'); hd.appendChild(el('b', null, T('Прибуття на найближчі ') + HORIZON + T(' год')));
     var hChanged = PREVHD !== null && PREVHD !== HORIZON, hFrom = PREVHD; PREVHD = HORIZON;
-    var hs = seg([[24, '24 ' + T('год')], [48, '48 ' + T('год')]], HORIZON, function (k) { HORIZON = k; try { localStorage.setItem('yq_cx_h', String(k)); } catch (e) {} render(); }, T('Горизонт'));
+    var hs = seg([[24, '24 ' + T('год')], [48, '48 ' + T('год')], [96, '96 ' + T('год')]], HORIZON, function (k) { HORIZON = k; try { localStorage.setItem('yq_cx_h', String(k)); } catch (e) {} render(); }, T('Горизонт'));
     hd.appendChild(hs); w.appendChild(hd);
     var tl = el('div', 'cx-tl'), bands = el('div', 'cx-tlb');
     shiftsAround(now, HORIZON).filter(function (sh) { return sh.e > now && sh.s.getTime() < until; }).forEach(function (sh) { var b = el('div', 'cx-band' + (/Денна|Перша/.test(sh.name) ? ' day' : ' night')); b.style.left = pc(sh.s.getTime()) + '%'; b.style.width = (pc(sh.e.getTime()) - pc(sh.s.getTime())) + '%'; b.appendChild(el('span', null, (sh.icon || '') + ' ' + hhmm(sh.s))); bands.appendChild(b); });
     tl.appendChild(bands);
     var area = el('div', 'cx-tla'), rows = [];
-    var L = D.list.map(function (t) {
-      var a = t.working || t.yard ? now.getTime() : t.arr, e = t.working ? now.getTime() + (t.dur || 2.5 * HOUR) / 2 : (t.sb != null ? t.sb : (a ? a + (t.dur || 2.5 * HOUR) : null));
-      return { t: t, a: a, e: e };
-    }).filter(function (x) { return x.a && x.a <= until && x.e; }).sort(function (x, y) { return x.a - y.a; });
+    /* as before: the trailers still on the road — the board's ETA window, «почати до» as a tick, Samsara as a dot */
+    var L = D.list.filter(function (t) { return !t.yard && !t.working; }).map(function (t) {
+      var s0 = t.es || t.ee || t.sam, e0 = t.ee || t.es || t.sam; if (s0 && e0 && e0 < s0) { var q = s0; s0 = e0; e0 = q; }
+      return { t: t, a: s0, e: e0 && e0 > s0 ? e0 : s0 + 30 * 60000 };
+    }).filter(function (x) { return x.a && x.a <= until && x.e >= t0; }).sort(function (x, y) { return x.a - y.a; });
     L.forEach(function (x) {
-      var a = pc(x.a), b = pc(Math.max(x.e, x.a + 20 * 60000)), r = 0; while (rows[r] !== undefined && rows[r] > a - 0.5) r++; rows[r] = b + 8;
-      var t = x.t, lv = t.working ? 'run' : x.e < x.a ? 'hot' : x.e - x.a < H2 ? 'warn' : 'ok';
+      var t = x.t, a = pc(x.a), b = pc(x.e), r = 0, lab = t.trip;
+      while (rows[r] !== undefined && rows[r] > a - 0.3) r++; rows[r] = Math.max(b, a + lab.length * 0.68) + 1;
+      var arr = Math.min(x.e, t.sam || x.e), lv = t.sb == null ? 'idle' : arr > t.sb ? 'hot' : t.sb - arr < H2 ? 'warn' : 'ok';
       var m = el('button', 'cx-mk lv-' + lv + ' ' + tc(String(t.trip).split('-')[0])); m.type = 'button';
       m.style.left = a + '%'; m.style.width = Math.max(1.5, b - a) + '%'; m.style.top = (r * 18) + 'px';
-      m.appendChild(el('span', null, t.trip));
-      m.title = t.trip + (t.working ? T(' · розвантажується') : t.yard ? T(' · на ярді') : x.a ? T(' · приїде ') + when(new Date(x.a), now) : '') + (t.sb != null ? T(' · почати до ') + when(new Date(t.sb), now) : '');
+      m.appendChild(el('span', null, lab));
+      m.title = t.trip + T(' · приїде ') + when(new Date(x.a), now) + (x.e - x.a > 31 * 60000 ? '–' + hhmm(new Date(x.e)) : '') + (t.sam ? T(' · Samsara ') + hhmm(new Date(t.sam)) : '') + (t.sb != null ? T(' · почати до ') + when(new Date(t.sb), now) : '');
       m.addEventListener('click', function () { if (window.YQ_GOTO) window.YQ_GOTO(t.trip); });
       area.appendChild(m);
+      if (t.sb != null && t.sb >= t0 && t.sb <= until) { var sb = el('i', 'cx-sbt lv-' + lv); sb.style.left = pc(t.sb) + '%'; sb.style.top = (r * 18 - 1) + 'px'; area.appendChild(sb); }
+      if (t.sam && t.sam >= t0 && t.sam <= until) { var dt = el('i', 'cx-sam'); dt.style.left = pc(t.sam) + '%'; dt.style.top = (r * 18 + 12) + 'px'; area.appendChild(dt); }
     });
     area.style.height = Math.max(1, rows.length) * 18 + 4 + 'px';
     var nl = el('div', 'cx-now'); nl.style.left = pc(now.getTime()) + '%'; area.appendChild(nl);
     tl.appendChild(area); w.appendChild(tl);
-    if (!L.length) w.appendChild(el('p', 'cx-empty', T('У цьому горизонті трейлерів на розвантаження немає.')));
+    if (!L.length) w.appendChild(el('p', 'cx-empty', T('У цьому горизонті нових прибуттів немає.')));
     setTimeout(function () { hs.place(hChanged ? hFrom : HORIZON, false); if (hChanged) requestAnimationFrame(function () { hs.place(HORIZON, true); }); }, 0);
     return w;
   }
@@ -7491,7 +7508,7 @@ window.YQ_TASKS = (function () {
     if (!M) { box.appendChild(el('p', 'rule', LOADING ? T('Читаю борди 3.2, 2.1, 2.2 і UNCOVERED…') : ERR ? T('Не вдалося прочитати борди: ') + ERR : WAIT ? T('Увійдіть через Google (кнопка на сторінці) або натисніть ↻.') : '')); return; }
     var bar = el('div', 'cx-bar1');
     var hChanged = PREVH !== null && PREVH !== HORIZON, hFrom = PREVH; PREVH = HORIZON;
-    var hs = seg([[24, '24 ' + T('год')], [48, '48 ' + T('год')]], HORIZON, function (k) { HORIZON = k; try { localStorage.setItem('yq_cx_h', String(k)); } catch (e) {} render(); }, T('Горизонт'));
+    var hs = seg([[24, '24 ' + T('год')], [48, '48 ' + T('год')], [96, '96 ' + T('год')]], HORIZON, function (k) { HORIZON = k; try { localStorage.setItem('yq_cx_h', String(k)); } catch (e) {} render(); }, T('Горизонт'));
     bar.appendChild(hs);
     var codes = {}; items.forEach(function (it) { codes[it.c ? it.c.code : it.t.code] = 1; }); M.pool.forEach(function (o) { codes[o.lane] = 1; });
     var ks = Object.keys(codes).filter(Boolean).sort(); if (FILTER !== 'all' && !codes[FILTER]) FILTER = 'all';
