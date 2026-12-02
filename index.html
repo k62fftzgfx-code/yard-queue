@@ -6686,7 +6686,8 @@ window.YQ_TASKS = (function () {
            uncovered: '1gQCkz5h9ncYxxMqjwkyaO0EStlTUtkG9qgCfklbm3_k' }
   };
   var SPOTS = 30, MAXW = { H: 43500, I: 57500 };
-  var DONE_ST = /^(LOADED|DISPATCHED|IN TRANSIT|IG|DELIVERED|ARRIVED|COMPLETED?)$/i;
+  /* «RNO YD», «SCK YD», «DEN YD»…: the trailer has already reached the destination yard */
+  var DONE_ST = /^(LOADED|DISPATCHED|IN TRANSIT|IG|DELIVERED|ARRIVED|COMPLETED?|(?!MKM)[A-Z]{3}\s*YD)$/i;
   var ST_RANK = { 'PLANNING': 1, 'GOOD 2 LOAD': 2, 'LOADING': 3, 'LOADED': 4, 'DISPATCHED': 5, 'IN TRANSIT': 6 };
   var LANE_CODE = { 'RENO': 'RNO', 'STOCKTON': 'SCK', 'DENVER': 'DEN', 'SAN BERNARDINO': 'SBT', 'EAST': 'EAST', 'COLUMBUS': 'CMH', 'PHOENIX': 'PHX' };
   /* trip Dest (UNCOVERED) that fits a lane's end */
