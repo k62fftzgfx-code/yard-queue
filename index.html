@@ -1796,6 +1796,10 @@ header > div:first-child { flex: 1 0 auto; }
 @keyframes cxTabR { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes cxTabL { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @keyframes cxTabD { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+.cx-sub { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 4px 0 -2px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.cx-sub::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.cx-sub.must { color: var(--fg); }
 </style>
 </head>
 <body>
@@ -7109,9 +7113,8 @@ window.YQ_TASKS = (function () {
     var drop = new Date(pick.getFullYear(), pick.getMonth(), pick.getDate() + 1);
     if (drop < dayOnly(now)) drop = dayOnly(now); /* the drop day passed and it is still here: today */
     c.drop = drop; c.lastCall = new Date(drop.getFullYear(), drop.getMonth(), drop.getDate(), CUTOFF_H - DRAY_H);
-    /* picked up today → the night loads it: done by the end of that night (06:00); past that, the last call is 17:00 */
-    var nightEnd = new Date(drop.getFullYear(), drop.getMonth(), drop.getDate(), 6);
-    c.lastChance = now >= nightEnd; c.deadline = c.lastChance ? c.lastCall : nightEnd;
+    /* on the rail by 19:00 → off our yard by 17:00, always */
+    c.lastChance = false; c.deadline = c.lastCall;
     c.arrive = new Date(drop.getFullYear(), drop.getMonth(), drop.getDate() + RAIL_DAYS);
     c.pick = pick;
     c.loads.forEach(function (o) {
@@ -7544,6 +7547,8 @@ window.YQ_TASKS = (function () {
       var cr = window.YQ_CREW_OF ? window.YQ_CREW_OF({ s: sh.s.getTime(), e: e0, night: !/Денна|Перша/.test(sh.name) }) : { total: 4, decon: 0 };
       var part = Math.max(0, Math.min(1, (e0 - s0) / (e0 - sh.s.getTime()))), perP = sh.wh * part;
       var cut = e0 - H2;
+      /* the night is the loading shift: only it takes consolidations ahead; a day shift loads what it must */
+      var loadsAhead = !/Денна|Перша/.test(sh.name);
       /* unloading: what has to be started before the next shift begins */
       var dOwn = leftD.filter(function (t) { return t.sb < nS; });
       leftD = leftD.filter(function (t) { return dOwn.indexOf(t) < 0; });
@@ -7560,7 +7565,7 @@ window.YQ_TASKS = (function () {
       var dP = cr.decon || sugD, cP = Math.max(0, tot - dP);
       var cap = cP * perP, free = cap - mH;
       /* the rest of the consolidations already on the board: this shift loads them while hours are left */
-      var rest = leftC.filter(function (t) { return mand.indexOf(t) < 0 && t.real && t.av <= cut && s0 <= cut; }).sort(function (a, b) { return a.sb - b.sb; });
+      var rest = leftC.filter(function (t) { return mand.indexOf(t) < 0 && t.real && t.av <= cut && s0 <= cut && loadsAhead; }).sort(function (a, b) { return a.sb - b.sb; });
       var ahead = [], over = [];
       rest.forEach(function (t) { if (t.dur <= free + 1e-9) { ahead.push(t); free -= t.dur; } else over.push(t); });
       leftC = leftC.filter(function (t) { return mand.indexOf(t) < 0 && ahead.indexOf(t) < 0; });
@@ -7849,16 +7854,22 @@ window.YQ_TASKS = (function () {
       var sep = el('div', 'cx-sep' + (P.short > 0 ? ' hot' : ''));
       sep.appendChild(el('b', null, (sh.icon ? sh.icon + ' ' : '') + sh.name + ' · ' + dayLbl(sh.s, now) + ' ' + hhmm(sh.s) + '–' + hhmm(sh.e)));
       var nm = function (x) { return x.c ? tripTxt(x.c.trip) : x.t.truck; };
-      var mustN = list.filter(function (x) { return x.c && !x.ahead; }).length;
-      sep.appendChild(el('span', null, (list.length ? list.length + ' ' + (list.length === 1 ? T('трейлер') : list.length < 5 ? T('трейлери') : T('трейлерів')) : T('консолідацій немає')) + (bareL.length ? ' + ' + bareL.length + T(' без конс.') : '') + (mustN && mustN < list.length ? T(' · обов\'язково ') + mustN : mustN && list.length > 1 ? T(' · усі обов\'язкові') : '')));
+      var leaveL = list.filter(function (x) { return x.canLeave; }), mustL = list.filter(function (x) { return !x.canLeave; });
+      var mustN = mustL.length;
+      sep.appendChild(el('span', null, (list.length ? list.length + ' ' + (list.length === 1 ? T('трейлер') : list.length < 5 ? T('трейлери') : T('трейлерів')) : T('консолідацій немає')) + (bareL.length ? ' + ' + bareL.length + T(' без конс.') : '') + (leaveL.length ? T(' · обов\'язково ') + mustN : mustN > 1 ? T(' · усі обов\'язкові') : '')));
       var nxs = shifts[i + 1];
       if (nxs && nxs.s - sh.e >= 12 * HOUR) sep.appendChild(el('span', 'cx-sepn hot', T('далі вихідний: до ') + T(WDS[nxs.s.getDay()]) + ' ' + hhmm(nxs.s) + T(' змін немає — усе, що виїжджає до того, треба завантажити в цю зміну')));
       var cl = P.canLeave.filter(function (x) { return vk[x.key]; }), ov = P.leave.filter(function (x) { return vk[x.key]; });
       if (ov.length) sep.appendChild(el('span', 'cx-sepn hot', T('не влазить у людей, переходить наступній: ') + ov.map(nm).join(', ')));
-      if (cl.length) sep.appendChild(el('span', 'cx-sepn', T('якщо бракує людей, можна лишити (') + P.nextName + T(' має запас): ') + cl.map(nm).join(', ')));
-      else if (P.take.length && P.nextName) sep.appendChild(el('span', 'cx-sepn', T('лишати нічого: ') + P.nextName + T(' без запасу людей — свою роботу заледве покриває')));
+      if (!cl.length && P.take.length && P.nextName) sep.appendChild(el('span', 'cx-sepn', T('лишати нічого: ') + P.nextName + T(' без запасу людей — свою роботу заледве покриває')));
       grid.appendChild(sep);
-      list.forEach(function (it) { grid.appendChild(tile(it, now)); any = true; });
+      var nx = shifts[i + 1];
+      if (leaveL.length) grid.appendChild(el('div', 'cx-sub must', T('Обов\'язково · ') + mustL.length));
+      mustL.forEach(function (it) { grid.appendChild(tile(it, now)); any = true; });
+      if (leaveL.length) {
+        grid.appendChild(el('div', 'cx-sub', T('Можна лишити наступній зміні') + (nx ? ' (' + nx.name + ' ' + dayLbl(nx.s, now) + ' ' + hhmm(nx.s) + ')' : '') + ' · ' + leaveL.length + T(' — беріть, якщо лишаються люди')));
+        leaveL.forEach(function (it) { grid.appendChild(tile(it, now)); any = true; });
+      }
     });
     if (any) cont.appendChild(grid); else cont.appendChild(el('p', 'cx-empty', T('У цьому горизонті консолідацій на завантаження немає.')));
     var TABS = [];
