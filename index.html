@@ -7588,10 +7588,10 @@ window.YQ_TASKS = (function () {
   /* hours to load one trailer: the real median once 30+ trailers are logged, else the standard 2 h */
   var MIN_SAMPLE = 30;
   function loadH() { var S = window.YQ_STATS; return S && S.load && S.load.n >= MIN_SAMPLE && S.load.h ? S.load.h : 2; }
-  function hm(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + T(' год') + (m % 60 ? ' ' + (m % 60) + T(' хв') : ''); }
+  function hrsTxt(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + T(' год') + (m % 60 ? ' ' + (m % 60) + T(' хв') : ''); }
   function timeLine() {
     var S = window.YQ_STATS || {}, u = S.unload || { n: 0 }, l = S.load || { n: 0 };
-    var one = function (k, x, std) { return k + ' ' + (x.n >= MIN_SAMPLE && x.h ? hm(x.h) + T(' (реально, ') + x.n + T(' трейл.)') : hm(std) + T(' (стандарт; даних ') + (x.n || 0) + T(' з ') + MIN_SAMPLE + ')'); };
+    var one = function (k, x, std) { return k + ' ' + (x.n >= MIN_SAMPLE && x.h ? hrsTxt(x.h) + T(' (реально, ') + x.n + T(' трейл.)') : hrsTxt(std) + T(' (стандарт; даних ') + (x.n || 0) + T(' з ') + MIN_SAMPLE + ')'); };
     return T('час на трейлер: ') + one(T('розвантаження'), u, 2.5) + ' · ' + one(T('завантаження'), l, 2);
   }
   /* the last shift's summary at the top for the first hours of the next shift; × folds it away */
@@ -7610,7 +7610,8 @@ window.YQ_TASKS = (function () {
   }
   function simulate(shifts, items, now) {
     var tasks = [];
-    items.filter(function (it) { return it.c; }).forEach(function (it) { it.key = keyOf(it); tasks.push({ it: it, kind: 'c', sb: it.d.getTime() - H2, dur: loadH(), av: readyAt(it, now), real: !!it.c }); });
+    items.forEach(function (it) { it.key = keyOf(it); });
+    items.filter(function (it) { return it.c; }).forEach(function (it) { tasks.push({ it: it, kind: 'c', sb: it.d.getTime() - H2, dur: loadH(), av: readyAt(it, now), real: !!it.c }); });
     var D = window.YQ_DECON_T, dTasks = [];
     if (D && D.list) D.list.forEach(function (t) {
       var dur = (t.dur || 2.5 * HOUR) / HOUR, av = t.yard || t.working ? now.getTime() : (t.arr || Infinity);
