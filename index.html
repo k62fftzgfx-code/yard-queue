@@ -1831,6 +1831,10 @@ header > div:first-child { flex: 1 0 auto; }
 .cx-sum.out { opacity: 0; transform: translateY(-6px); }
 .cx-sumx { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
 .cx-sumx:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); }
+
+.due.gone b { color: var(--muted) !important; font-size: 15px; }
+.due.gone span { color: var(--muted) !important; }
+li.gone { opacity: .78; }
 </style>
 </head>
 <body>
@@ -2126,6 +2130,8 @@ function parseBoard(XLSX, wb) {
       else { var c = sh + (r[6] === 'PM' ? 12 : 0); if (c * 60 + sm <= eh * 60 + em) sh = c; }
       /* a window over midnight («FRI 10PM-2AM»): the end is on the next day */
       var ws0 = at(sh, sm), we0 = at(eh, em); if (we0 <= ws0) we0 += 86400000;
+      /* «THU 12-1AM»: dispatch means the midnight at the end of Thursday, i.e. Fri 00:00-01:00 */
+      if (+r[1] === 12 && (r[3] === 'AM' || (!r[3] && r[6] === 'AM'))) { ws0 += 86400000; we0 += 86400000; }
       return { s: ws0, e: we0 };
     }
     r = s.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/);
@@ -2137,7 +2143,8 @@ function parseBoard(XLSX, wb) {
       return { s: at(span[0], 0), e: at(span[1], 0) - (span[1] === 24 ? 60000 : 0) };
     }
     var h = parseInt(r[1], 10) % 12 + (r[3] === 'PM' ? 12 : 0), m = r[2] ? parseInt(r[2], 10) : 0;
-    return { s: at(h, m), e: at(h, m) };
+    var nx = +r[1] === 12 && r[3] === 'AM' ? 86400000 : 0; /* «THU 12AM» = the midnight after Thursday */
+    return { s: at(h, m) + nx, e: at(h, m) + nx };
   }
   function parseEtaEnd(raw, monday) {
     var s = str(raw).toUpperCase();
@@ -2152,11 +2159,13 @@ function parseBoard(XLSX, wb) {
       var sh0 = parseInt(r[1], 10) % 12, sm0 = r[2] ? parseInt(r[2], 10) : 0;
       if (/PM\s*-/.test(s)) sh0 += 12;
       if (r[5] === 'AM' && sh0 * 60 + sm0 > h * 60 + m) over = 1;
+      if (+r[1] === 12 && r[5] === 'AM' && !/PM\s*-/.test(s)) over = 1;
     }
     else {
       r = s.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/);
       if (!r) return null;
       h = parseInt(r[1], 10) % 12 + (r[3] === 'PM' ? 12 : 0); m = r[2] ? parseInt(r[2], 10) : 0;
+      if (+r[1] === 12 && r[3] === 'AM') over = 1;
     }
     var idx = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].indexOf(dm[1]);
     var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx + over, h, m, 0, 0);
@@ -4338,6 +4347,13 @@ window.YQ_TASKS = (function () {
   }
   var UNLOAD_MS = 135 * 60000; /* one trailer takes 2:00 to 2:30 to unload */
   function startBy(t) { return t.ready !== null ? t.ready - UNLOAD_MS : null; }
+  /* ETA passed more than an hour ago, no YARD on the board, Samsara does not say it is close: not here — ask dispatch, do not plan it */
+  var GONE_GRACE = 3600000;
+  function isGone(t, now) {
+    if (t.yard || t.working || t.unloaded || !t.etaEnd || t.etaEnd >= now - GONE_GRACE) return false;
+    var sm = state.sam && state.sam[String(t.trip).toUpperCase()];
+    return !(sm && sm.eta && sm.eta > now);
+  }
   /* Trailers with a deadline go by the time they must be started. Without a deadline: urgent first, then by loading day. */
   function byPriority(a, b) {
     if (!!a.allLoaded !== !!b.allLoaded) return a.allLoaded ? 1 : -1;
@@ -4508,6 +4524,12 @@ window.YQ_TASKS = (function () {
       due.className += ' ok';
       due.appendChild(el('span', 'tk', yqT('Стан')));
       due.appendChild(el('b', null, yqT('✓ Усе завантажено')));
+    } else if (isGone(t, now)) {
+      due.className += ' none gone';
+      due.appendChild(el('span', 'tk', yqT('Стан')));
+      due.appendChild(el('b', null, yqT('Не на ярді')));
+      due.appendChild(el('span', null, yqT('ETA минула ') + rel(now - t.etaEnd) + yqT(' тому') + (t.ready !== null ? ' · ' + yqT('почати до ') + fmtTime(startBy(t)) : '')));
+      li.className += ' gone';
     } else if (t.ready !== null && t.working) {
       var dw = t.ready - now;
       due.appendChild(el('span', 'tk', yqT('Виїхати до')));
@@ -6339,7 +6361,7 @@ window.YQ_TASKS = (function () {
     try {
       window.YQ_DECON_T = { at: now, list: (typeof all !== 'undefined' ? all : allT).filter(function (t) { return !t.unloaded && !t.noTrip; }).map(function (t) {
         var sm = state.sam && state.sam[t.trip.toUpperCase()];
-        return { trip: t.trip, yard: !!t.yard, working: !!t.working, arr: t.etaStart || t.etaEnd || null, es: t.etaStart || null, ee: t.etaEnd || null, sam: sm && sm.eta || null, sb: startBy(t), dur: unlDur(t) };
+        return { trip: t.trip, gone: isGone(t, now), yard: !!t.yard, working: !!t.working, arr: t.etaStart || t.etaEnd || null, es: t.etaStart || null, ee: t.etaEnd || null, sam: sm && sm.eta || null, sb: startBy(t), dur: unlDur(t) };
       }), unl: (function () { var E = (state.ev && state.ev.trips) || {}; return Object.keys(E).map(function (k) { return E[k].unl; }).filter(function (x) { return x && x > now - 2 * 86400000; }); })() };
       if (window.YQ_CX) window.YQ_CX.render();
     } catch (e) {}
@@ -7613,7 +7635,8 @@ window.YQ_TASKS = (function () {
     items.forEach(function (it) { it.key = keyOf(it); });
     items.filter(function (it) { return it.c; }).forEach(function (it) { tasks.push({ it: it, kind: 'c', sb: it.d.getTime() - H2, dur: loadH(), av: readyAt(it, now), real: !!it.c }); });
     var D = window.YQ_DECON_T, dTasks = [];
-    if (D && D.list) D.list.forEach(function (t) {
+    /* a trailer whose ETA passed long ago and is not on the yard is not planned (the page asks dispatch about it) */
+    if (D && D.list) D.list.filter(function (t) { return !t.gone; }).forEach(function (t) {
       var dur = (t.dur || 2.5 * HOUR) / HOUR, av = t.yard || t.working ? now.getTime() : (t.arr || Infinity);
       if (t.working) dur = dur / 2;
       dTasks.push({ kind: 'd', trip: t.trip, sb: t.sb === null || t.sb === undefined ? Infinity : t.sb, dur: dur, av: av });
