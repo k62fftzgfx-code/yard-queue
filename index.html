@@ -1861,6 +1861,9 @@ li.gone { opacity: .78; }
 .cx-chip2 i { font-style: normal; color: var(--muted); font-size: 11px; }
 .cx-chip2 b { font-weight: 500; }
 .cx-chip2.strong b { font-weight: 800; font-size: 13px; }
+.cx-chip2.cx-kont { cursor: default; color: var(--tc, #2fb5a5); border-color: color-mix(in srgb, var(--tc, #2fb5a5) 55%, transparent); background: color-mix(in srgb, var(--tc, #2fb5a5) 10%, transparent); }
+.cx-chip2.cx-kont b { font-weight: 800; font-size: 13px; }
+.cx-chip2.cx-kont i { color: var(--muted); }
 .cx-chip2.soft { cursor: default; border-color: transparent; background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--muted); }
 .cx-chip2.soft b { font-weight: 400; color: var(--muted); }
 .cx-chip2.miss { cursor: default; border-style: dashed; border-color: color-mix(in srgb, var(--warn) 70%, transparent); }
@@ -7661,7 +7664,11 @@ window.YQ_TASKS = (function () {
     /* facts: truck in bold, the trailer (or a clear «не вказано» for the consolidator), driver, cargo */
     var facts = el('div', 'cx-facts');
     var truck = t ? t.truck : (c && c.truckRaw ? String(c.truckRaw).split(/\s+/)[0] : '');
-    if (truck) {
+    if (c && c.kind === 'I') {
+      var kc = el('span', 'cx-chip2 cx-kont'); kc.appendChild(el('b', null, T('Контейнер')));
+      if (c.truckRaw) kc.appendChild(el('i', null, String(c.truckRaw)));
+      facts.appendChild(kc);
+    } else if (truck) {
       var tch = copyChip(T('Трак'), truck, 'strong');
       if (c && c.truckMis) { var ex = el('span', 'cx-mis', '!'); ex.title = T('На 3.2 трак ') + c.truckMis.board + T(', в UNCOVERED — ') + c.truckMis.unc + T(' (водій той самий)'); tch.appendChild(ex); }
       facts.appendChild(tch);
