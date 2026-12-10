@@ -1856,7 +1856,11 @@ li.gone { opacity: .78; }
 .cx-qn { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 12px var(--font-body); background: color-mix(in srgb, var(--tc) 22%, transparent); color: var(--tc); margin-top: 2px; }
 .cx-tile.lv-hot .cx-qn { background: color-mix(in srgb, var(--hot) 22%, transparent); color: var(--hot); }
 .cx-tile .cx-lane { color: var(--tc); }
-.cx-facts { display: flex; flex-wrap: wrap; gap: 5px; }
+.cx-facts { display: flex; flex-direction: column; gap: 5px; }
+.cx-frow { display: flex; flex-wrap: nowrap; gap: 5px; min-height: 26px; min-width: 0; align-items: center; }
+.cx-frow > * { min-width: 0; flex-shrink: 1; }
+.cx-frow > .cx-chip2, .cx-frow > .tk-chip { overflow: hidden; }
+.cx-frow .cx-chip2 b, .cx-frow .tk-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cx-chip2 { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); font-size: 12px; cursor: copy; transition: background .2s, border-color .2s; }
 .cx-chip2 i { font-style: normal; color: var(--muted); font-size: 11px; }
 .cx-chip2 b { font-weight: 500; }
@@ -7237,6 +7241,8 @@ window.YQ_TASKS = (function () {
   function at(day, mins) { if (!day) return null; var d = new Date(day.getFullYear(), day.getMonth(), day.getDate()); if (mins != null) d.setMinutes(mins); else d.setHours(23, 59); return d; }
 
   /* ── 3.2: consolidations and pools ── */
+  /* one PRO can go to several addresses (multi-stop): each part has its own Bkd HU, so count by PRO + delivery address */
+  function pkey(o) { return o.pro + '|' + String(o.dest || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
   function parseCons(sheets, now) {
     var cons = [], pool = {}, used = {}, where = {};
     sheets.forEach(function (sh) {
@@ -7259,12 +7265,12 @@ window.YQ_TASKS = (function () {
         var o = { pro: f, st: s(r[9]).toUpperCase(), puD: s(r[10]), puT: s(nx[10]), org: s(r[11]), dest: s(nx[11]), deD: s(r[12]), net: s(r[4]), spots: num(r[15]), left: num(r[16]), bkd: num(r[17]), wt: num(nx[15]), cust: s(r[8]), sheet: sh.title, row: i + 1 };
         if (c && i <= cEnd) {
           c.loads.push(o);
-          used[f] = (used[f] || 0) + o.left;
-          (where[f] = where[f] || []).push({ trip: c.trip, n: o.left });
+          var uk = pkey(o); used[uk] = (used[uk] || 0) + o.left;
+          (where[uk] = where[uk] || []).push({ trip: c.trip, n: o.left });
         } else {
           c = null;
           o.lane = LANE_CODE[lane] || lane; o.day = poolDay;
-          var prev = pool[f]; if (!prev || (o.day && (!prev.day || o.day >= prev.day))) pool[f] = o;
+          var pk = pkey(o), prev = pool[pk]; if (!prev || (o.day && (!prev.day || o.day >= prev.day))) pool[pk] = o;
         }
       }
     });
@@ -7377,9 +7383,9 @@ window.YQ_TASKS = (function () {
       var wait = 0, late = 0;
       c.loads.forEach(function (o) {
         o.ls = loadState(o, pu, now);
-        o.parts = (C.where[o.pro] || []).filter(function (w) { return w.trip !== c.trip; });
-        o.poolLeft = Math.max(0, o.bkd - (C.used[o.pro] || 0));
-        o.over = (C.used[o.pro] || 0) > o.bkd && o.bkd > 0;
+        o.parts = (C.where[pkey(o)] || []).filter(function (w) { return w.trip !== c.trip; });
+        o.poolLeft = Math.max(0, o.bkd - (C.used[pkey(o)] || 0));
+        o.over = (C.used[pkey(o)] || 0) > o.bkd && o.bkd > 0;
         if (!o.ls.yd) { wait++; if (c.deadline && o.ls.puAt && o.ls.puAt > c.deadline) { o.late = true; late++; } }
       });
       c.wait = wait; c.late = late;
@@ -7390,7 +7396,7 @@ window.YQ_TASKS = (function () {
     done.sort(function (a, b) { return (b.deadline || 0) - (a.deadline || 0); });
     /* the pool: what is not yet placed in any consolidation */
     var pool = Object.keys(C.pool).map(function (k) { return C.pool[k]; }).filter(function (o) {
-      o.rem = Math.max(0, o.bkd - (C.used[o.pro] || 0));
+      o.rem = Math.max(0, o.bkd - (C.used[pkey(o)] || 0));
       return o.rem > 0 && !/DELIVERED|LOADED/.test(o.st);
     });
     var open = active.concat(noDrv, cont);
@@ -7622,10 +7628,11 @@ window.YQ_TASKS = (function () {
   function etaMsg(c) {
     var by = {}, order = [];
     c.loads.filter(function (o) { return !o.ls.yd; }).sort(function (a, b) { return (a.ls.puAt ? a.ls.puAt.getTime() : Infinity) - (b.ls.puAt ? b.ls.puAt.getTime() : Infinity); }).forEach(function (o) {
-      var k = brd(o.ls.src); if (!by[k]) { by[k] = []; order.push(k); }
+      var k = brd(o.ls.src); if (!/^2\.[12]$/.test(k)) k = 'other'; if (!by[k]) { by[k] = []; order.push(k); }
       by[k].push('PRO ' + o.pro + ' · ' + (o.org || '?') + ' → ' + (o.dest || '?') + ' · PU ' + puFmt(o) + ' · ' + (o.bkd || o.left || '?') + T(' пал.'));
     });
-    return order.map(function (k) { return (/^2\.[12]$/.test(k) ? T('Борда ') + k + T(' — прохання оновити статус / час пікапу:') : T('Немає на 2.1 / 2.2 — прохання поставити на борду:')) + '\n' + by[k].join('\n'); }).join('\n\n');
+    order.sort(function (a, b) { return (/^2\./.test(a) ? 0 : 1) - (/^2\./.test(b) ? 0 : 1); });
+    return order.map(function (k) { return (/^2\.[12]$/.test(k) ? T('Борда ') + k + T(' — прохання оновити статуси по цих вантажах і вказати час прибуття на склад:') : T('Інші вантажі — прохання оновити статуси і вказати час прибуття на склад:')) + '\n' + by[k].join('\n'); }).join('\n\n');
   }
   function copyChip(k, v, cls) {
     var c = el('span', 'cx-chip2' + (cls ? ' ' + cls : ''));
@@ -7662,27 +7669,28 @@ window.YQ_TASKS = (function () {
     if (ms.extra) { var em = el('em'); em.appendChild(icon('flame')); em.appendChild(document.createTextNode(' ' + ms.extra)); ml.appendChild(em); }
     box.appendChild(ml);
     /* facts: truck in bold, the trailer (or a clear «не вказано» for the consolidator), driver, cargo */
-    var facts = el('div', 'cx-facts');
+    var facts = el('div', 'cx-facts'), f1 = el('div', 'cx-frow'), f2 = el('div', 'cx-frow'), f3 = el('div', 'cx-frow');
+    facts.appendChild(f1); facts.appendChild(f2); facts.appendChild(f3);
     var truck = t ? t.truck : (c && c.truckRaw ? String(c.truckRaw).split(/\s+/)[0] : '');
     if (c && c.kind === 'I') {
       var kc = el('span', 'cx-chip2 cx-kont'); kc.appendChild(el('b', null, T('Контейнер')));
       if (c.truckRaw) kc.appendChild(el('i', null, String(c.truckRaw)));
-      facts.appendChild(kc);
+      f1.appendChild(kc);
     } else if (truck) {
       var tch = copyChip(T('Трак'), truck, 'strong');
       if (c && c.truckMis) { var ex = el('span', 'cx-mis', '!'); ex.title = T('На 3.2 трак ') + c.truckMis.board + T(', в UNCOVERED — ') + c.truckMis.unc + T(' (водій той самий)'); tch.appendChild(ex); }
-      facts.appendChild(tch);
-    } else if (!(c && c.kind === 'I')) facts.appendChild(copyChip(T('Трак'), T('не призначено'), 'miss'));
-    if (c && c.kind !== 'I') facts.appendChild(t && t.trailer ? copyChip(T('Трейлер'), t.trailer) : copyChip(T('Трейлер'), T('не вказано'), 'miss'));
-    if (t && t.drivers) facts.appendChild(copyChip('', t.drivers + (t.team ? ' · ' + t.team.toLowerCase() : ''), 'soft'));
-    if (c) { var n = c.loads.length; facts.appendChild(copyChip('', (n ? (n - c.wait) + T(' з ') + n + T(' на ярді') : T('вантажів ще немає')) + ' · ' + c.spots + '/30 ' + T('спотів'), 'soft')); }
-    if (c && c.kind === 'I' && c.drop) facts.appendChild(copyChip('BNSF', dayLbl(c.drop, now) + ' ' + T('до 7:00 PM'), 'soft'));
+      f1.appendChild(tch);
+    } else if (!(c && c.kind === 'I')) f1.appendChild(copyChip(T('Трак'), T('не призначено'), 'miss'));
+    if (c && c.kind !== 'I') f1.appendChild(t && t.trailer ? copyChip(T('Трейлер'), t.trailer) : copyChip(T('Трейлер'), T('не вказано'), 'miss'));
+    if (t && t.drivers) { var dtx = t.drivers + (t.team ? ' · ' + t.team.toLowerCase() : ''), dch = copyChip('', dtx, 'soft'); dch.title = dtx; f2.appendChild(dch); }
+    if (c) { var n = c.loads.length; f3.appendChild(copyChip('', (n ? (n - c.wait) + T(' з ') + n + T(' на ярді') : T('вантажів ще немає')) + ' · ' + c.spots + '/30 ' + T('спотів'), 'soft')); }
+    if (c && c.kind === 'I' && c.drop) f1.appendChild(copyChip('BNSF', dayLbl(c.drop, now) + ' ' + T('до 7:00 PM'), 'soft'));
     box.appendChild(facts);
     /* who loads: a chip among the facts; the buttons in the bottom row on the left — as on the deconsolidation tile */
     if (c && !c.done) {
       var bar = el('div', 'tk-acts-row tk-bottom cx-bar'), took = false;
-      if (window.YQ_TASKS && YQ_TASKS.consRow) { try { took = YQ_TASKS.consRow(c, facts, bar); } catch (e) { took = false; } }
-      if (!took) facts.appendChild(copyChip('', c.by ? c.by : T('Людину не призначено'), c.by ? 'soft' : 'miss'));
+      if (window.YQ_TASKS && YQ_TASKS.consRow) { try { took = YQ_TASKS.consRow(c, f3, bar); } catch (e) { took = false; } }
+      if (!took) f3.appendChild(copyChip('', c.by ? c.by : T('Людину не призначено'), c.by ? 'soft' : 'miss'));
       if (bar.childNodes.length) box.appendChild(bar);
     }
     /* the foot: board status + «вантажі ⌄» */
