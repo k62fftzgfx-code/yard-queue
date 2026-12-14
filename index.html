@@ -1860,8 +1860,10 @@ li.gone { opacity: .78; }
 .cx-tile.t-rno { --tc: var(--t-rno); } .cx-tile.t-sbt { --tc: var(--t-sbt); } .cx-tile.t-sck { --tc: var(--t-sck); } .cx-tile.t-other { --tc: var(--t-other); }
 .cx-tile { border-left: 3px solid var(--tc) !important; }
 .cx-tile.lv-hot { border-left-color: var(--hot) !important; }
-.cx-tile .cx-top { display: grid !important; grid-template-columns: auto 104px minmax(0, 1fr) auto !important; align-items: start; gap: 10px; cursor: pointer; outline: none; }
+.cx-tile .cx-top { display: grid !important; grid-template-columns: 104px minmax(0, 1fr) auto !important; align-items: start; gap: 10px; cursor: pointer; outline: none; }
 .cx-tile .cx-top:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 8px; }
+.cx-tml { display: flex; align-items: center; gap: 5px; }
+.cx-tml .cx-qn { width: 17px !important; height: 17px !important; font-size: 10.5px !important; margin: 0 !important; flex: none; }
 .cx-qn { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 12px var(--font-body); background: color-mix(in srgb, var(--tc) 22%, transparent); color: var(--tc); margin-top: 2px; }
 .cx-tile.lv-hot .cx-qn { background: color-mix(in srgb, var(--hot) 22%, transparent); color: var(--hot); }
 .cx-tile .cx-lane { color: var(--tc); }
@@ -1927,9 +1929,9 @@ li.gone { opacity: .78; }
 .r-body.has-chev > .r-chev { position: absolute; right: 14px; bottom: 24px; margin: 0; }
 .r-body.has-chev:not(:has(.tk-bottom)) { padding-bottom: 22px; }
 .r-body.has-chev:not(:has(.tk-bottom)) > .r-chev { bottom: 8px; }
-.cx-tile .cx-tm { border: 0; background: color-mix(in srgb, var(--fg) 6%, transparent); border-radius: 7px; width: 104px; min-height: 66px; padding: 6px 9px; box-sizing: border-box; align-self: start; }
+.cx-tile .cx-tm { border: 0; background: var(--surface-2); border-radius: 6px; width: 104px; min-height: 66px; padding: 6px 9px; box-sizing: border-box; align-self: start; }
 @media (max-width: 520px) { .r-top .due.tile { width: 100%; min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 8px; text-align: left; } }
-@media (max-width: 520px) { .cx-tile .cx-top { grid-template-columns: auto 100px minmax(0, 1fr) !important; } .cx-tile .cx-tm { width: 100px; } .cx-tile .cx-top > :nth-child(4) { grid-column: 3; grid-row: 2; text-align: left; margin-top: -4px; } }
+@media (max-width: 520px) { .cx-tile .cx-top { grid-template-columns: 100px minmax(0, 1fr) !important; } .cx-tile .cx-tm { width: 100px; } .cx-tile .cx-top > .cx-left { grid-column: 2; grid-row: 2; text-align: left; margin-top: -4px; } }
 
 /* one action line on the decon tile */
 .iss-one { display: flex; align-items: center; gap: 8px; min-height: 20px; font-size: 13.5px; font-weight: 600; min-width: 0; }
@@ -7332,7 +7334,7 @@ window.YQ_TASKS = (function () {
   function parseCons(sheets, now) {
     var cons = [], pool = {}, used = {}, where = {};
     sheets.forEach(function (sh) {
-      var V = sh.values || [], mon = weekMonday(sh.title, now) || now, lane = '', poolDay = null, c = null, cEnd = -1;
+      var V = sh.values || [], monOk = weekMonday(sh.title, now), mon = monOk || now, lane = '', poolDay = null, c = null, cEnd = -1;
       for (var i = 0; i < V.length; i++) {
         var r = V[i] || [], b = s(r[1]), f = s(r[5]);
         if (/^MARKHAM\s*-\s*/i.test(b) && !isTrip(f)) { lane = b.replace(/^MARKHAM\s*-\s*/i, '').toUpperCase(); c = null; continue; }
@@ -7341,7 +7343,7 @@ window.YQ_TASKS = (function () {
         if (/^(HIGHWAY|INTERMODAL)\b/i.test(b)) { c = null; continue; }
         if (isTrip(f)) {
           var n1 = V[i + 1] || [], n2 = V[i + 2] || [], kind = /-I-/.test(f) ? 'I' : 'H', dw = WD.indexOf(b.toUpperCase());
-          c = { trip: f, kind: kind, sheet: sh.title, row: i + 1, dayName: b, day: dw >= 0 ? new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + ((dw + 6) % 7)) : null,
+          c = { trip: f, kind: kind, sheet: sh.title, row: i + 1, wk: monOk, dayName: b, day: dw >= 0 ? new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + ((dw + 6) % 7)) : null,
                 lane: s(r[4]), code: laneCode(r[4]), st: s(r[9]).toUpperCase(), truckRaw: s(r[15]), truck: kind === 'H' ? truckNo(r[15]) : '',
                 spots: num(r[14]), hu: num(n1[14]), w: num(n1[12]), util: s(n1[26]) || s(n1[27]), by: s(r[7]), arrive: [s(r[19]), s(n1[19])].filter(Boolean).join(' '), loads: [] };
           cons.push(c); cEnd = i + 40; continue;
@@ -7432,10 +7434,12 @@ window.YQ_TASKS = (function () {
   /* the truck's trip from the hub that this consolidation goes on: by the truck number first; if 3.2 and UNCOVERED disagree
      on the truck, by the driver's name (two words in common, or the only one) — then the tile shows a «!» */
   function tripFor(c, trips) {
-    var from = c.day ? c.day.getTime() - 12 * 3600000 : 0;
-    var pick = function (l) { l.sort(function (a, b) { return a.start - b.start; }); return l.filter(function (t) { return t.start.getTime() >= from; })[0] || l[l.length - 1]; };
+    /* only a trip that starts on / after the consolidation's day (or its week, when the day is empty) minus a day:
+       an old trip of the same truck that was never marked DEPARTED must not be taken */
+    var base = c.day || c.wk || null, from = base ? base.getTime() - 24 * 3600000 : 0;
+    var pick = function (l) { l.sort(function (a, b) { return a.start - b.start; }); return l.filter(function (t) { return t.start.getTime() >= from; })[0] || (base ? null : l[l.length - 1]); };
     c.truckMis = null;
-    if (c.truck) { var mine = trips.filter(function (t) { return t.truck === c.truck; }); if (mine.length) return pick(mine); }
+    if (c.truck) { var mine = trips.filter(function (t) { return t.truck === c.truck; }); if (mine.length) { var pm = pick(mine); if (pm) return pm; } }
     var dw = drvWords(String(c.truckRaw || '').replace(/^\s*\d+\s*/, ''));
     if (!dw.length) return null;
     var byD = trips.filter(function (t) {
@@ -7742,11 +7746,10 @@ window.YQ_TASKS = (function () {
     var box = el('div', 'cx-tile ' + tc(c ? c.code : t.code) + ' lv-' + lvl + (open ? ' open' : ''));
     box.id = key;
     var top = el('div', 'cx-top'); top.tabIndex = 0; top.setAttribute('role', 'button');
-    if (it.qn) top.appendChild(el('span', 'cx-qn', String(it.qn)));
     /* the deadline in a frame on its fixed place: white text, the frame's colour is the state */
     var sbx = it.d ? (it.dl || it.d).getTime() - H2 : null, dfx = sbx === null ? null : sbx - now.getTime();
     var fst = !it.d || (c && c.done) ? 'none' : dfx < 0 || (it.ps && it.ps > sbx) ? 'late' : dfx < H2 ? 'soon' : 'okf';
-    var tm = el('div', 'cx-tm fr-' + fst); tm.appendChild(el('small', null, it.d ? (c && c.kind === 'I' ? T('дедлайн') : T('виїзд')) : '')); tm.appendChild(el('b', null, it.d ? hhmm(it.d) : '—')); tm.appendChild(el('small', null, it.d ? dayLbl(it.d, now) : (c && c.kind === 'I' ? T('контейнер') : T('час невідомий')))); top.appendChild(tm);
+    var tm = el('div', 'cx-tm fr-' + fst), tl0 = el('small', 'cx-tml'); if (it.qn) tl0.appendChild(el('span', 'cx-qn', String(it.qn))); tl0.appendChild(document.createTextNode(it.d ? (c && c.kind === 'I' ? T('дедлайн') : T('виїзд')) : '')); tm.appendChild(tl0); tm.appendChild(el('b', null, it.d ? hhmm(it.d) : '—')); tm.appendChild(el('small', null, it.d ? dayLbl(it.d, now) : (c && c.kind === 'I' ? T('контейнер') : T('час невідомий')))); top.appendChild(tm);
     var id = el('div', 'cx-id');
     id.appendChild(el('b', 'cx-trip', c ? tripTxt(c.trip) : T('Трак ') + t.truck));
     id.appendChild(el('div', 'cx-lane', (c ? (c.kind === 'I' ? T('контейнер → ') : T('хайвей → ')) + laneName(c) : '→ ' + (t.dest || t.code))));
