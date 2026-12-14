@@ -1916,16 +1916,19 @@ li.gone { opacity: .78; }
 .cx-tile .cx-id { min-width: 0; }
 .cx-mis { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: 4px; border-radius: 50%; background: var(--warn); color: var(--bg); font: 800 10px/15px var(--font-body); cursor: help; align-self: center; }
 
-/* deadline frame: fixed place, one size on every tile, light grey, no colours */
-.r-top .due, .cx-tile .cx-tm { border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 6%, transparent); border-radius: 10px; padding: 6px 10px; box-sizing: border-box; align-self: start; }
-.r-top .due { width: 196px; min-height: 86px; max-width: 100%; }
+/* deadline: the same grey block as the ETA / delivery tiles below, one size on every tile; «вантажі ⌄» bottom right */
+.r-top .due.tile { border: 0; padding: 8px 12px; box-sizing: border-box; align-self: start; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; width: 196px; min-height: 70px; max-width: 100%; text-align: right; }
 .r-top .due b, .r-top .due.late b, .r-top .due.soon b, .r-top .due.ok b, .r-top .due.none b, .r-top .due.gone b, .cx-tile .cx-tm b { color: var(--fg) !important; }
 .r-top .due span, .r-top .due.late span, .r-top .due.gone span, .cx-tile .cx-tm small { color: var(--muted) !important; }
-.r-top .due b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.r-top .due span:last-child { white-space: normal; }
+.r-top .due b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.r-top .due.tile b { font-size: 20px; line-height: 1.15; }
 .r-top .due.ok b { font-size: 16px; }
-.cx-tile .cx-tm { width: 104px; min-height: 66px; padding: 5px 8px; }
-@media (max-width: 520px) { .r-top .due { width: 100%; min-height: 54px; align-content: center; } }
+.r-body.has-chev { position: relative; }
+.r-body.has-chev > .r-chev { position: absolute; right: 14px; bottom: 24px; margin: 0; }
+.r-body.has-chev:not(:has(.tk-bottom)) { padding-bottom: 22px; }
+.r-body.has-chev:not(:has(.tk-bottom)) > .r-chev { bottom: 8px; }
+.cx-tile .cx-tm { border: 0; background: color-mix(in srgb, var(--fg) 6%, transparent); border-radius: 7px; width: 104px; min-height: 66px; padding: 6px 9px; box-sizing: border-box; align-self: start; }
+@media (max-width: 520px) { .r-top .due.tile { width: 100%; min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 8px; text-align: left; } }
 @media (max-width: 520px) { .cx-tile .cx-top { grid-template-columns: auto 100px minmax(0, 1fr) !important; } .cx-tile .cx-tm { width: 100px; } .cx-tile .cx-top > :nth-child(4) { grid-column: 3; grid-row: 2; text-align: left; margin-top: -4px; } }
 </style>
 </head>
@@ -4689,7 +4692,7 @@ window.YQ_TASKS = (function () {
     if (mk) head.appendChild(el('span', 'hchip mark ' + mk.s, mk.s === 'dock' ? yqT('✅ Док ') + (mk.dock || '—') : yqT('🚚 Поставити')));
     main.appendChild(head);
     top.appendChild(main);
-    var due = el('div', 'due');
+    var due = el('div', 'due tile');
     if (t.allLoaded) {
       due.className += ' ok';
       due.appendChild(el('span', 'tk', yqT('Стан')));
@@ -4698,7 +4701,7 @@ window.YQ_TASKS = (function () {
       due.className += ' none gone';
       due.appendChild(el('span', 'tk', yqT('Стан')));
       due.appendChild(el('b', null, yqT('Не на ярді')));
-      due.appendChild(el('span', null, yqT('ETA минула ') + rel(now - t.etaEnd) + yqT(' тому') + (t.ready !== null ? ' · ' + yqT('почати до ') + fmtTime(startBy(t)) : '')));
+      due.appendChild(el('span', null, yqT('ETA минула ') + rel(now - t.etaEnd) + yqT(' тому')));
       li.className += ' gone';
     } else if (t.ready !== null && t.working) {
       var dw = t.ready - now;
@@ -4762,7 +4765,7 @@ window.YQ_TASKS = (function () {
     li.appendChild(body);
 
     var chev = el('span', 'r-chev'); chev.setAttribute('aria-hidden', 'true');
-    due.appendChild(chev);
+    body.classList.add('has-chev'); body.appendChild(chev); /* bottom right, on the row of the assign button */
 
     var d = el('div', 'detail');
     if (t.closes.length) d.appendChild(el('div', 'c-ft good', yqT('✓ Добирає останню частину: ') + t.closes.join(', ')));
