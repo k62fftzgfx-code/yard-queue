@@ -8107,10 +8107,19 @@ window.YQ_TASKS = (function () {
         it.run = true; it.ps = Math.min(st[it.c.trip] || t, t); it.pe = Math.max(t + 15 * 60000, it.ps + dur);
         var k = first(free); free[k] = Math.max(free[k], it.pe);
       });
+      var who = free.map(function () { return []; });
+      P.cons.forEach(function (it, i) { if (it.run) { var kk = i % free.length; who[kk] = [short(it.c.trip)]; } });
       P.cons.forEach(function (it) {
         if (!it.c || it.c.done || it.run) return;
-        var k = first(free), s0 = Math.max(free[k], readyAt(it, now));
-        it.ps = s0; it.pe = s0 + dur; free[k] = it.pe;
+        var k = first(free), rd = readyAt(it, now), s0 = Math.max(free[k], rd);
+        it.ps = s0; it.pe = s0 + dur;
+        /* why here: waiting for cargo, or every loading person is busy until then (and with what) */
+        if (rd > free[k] && rd > P._s0) {
+          var lastL = null; it.c.loads.forEach(function (o) { if (!o.ls.yd && o.ls.puAt && (!lastL || o.ls.puAt > lastL.ls.puAt)) lastL = o; });
+          it.why = T('чекає вантаж ') + (lastL ? lastL.pro + T(' (пікап до ') + when(lastL.ls.puAt, now) + ')' : '');
+        } else if (free[k] > P._s0) it.why = T('усі ') + free.length + T(' на консолідації зайняті до ') + hhmm(new Date(free[k])) + (who[k].length ? ': ' + who[k].join(', ') : '');
+        else it.why = T('з початку зміни · ') + free.length + T(' на консолідації');
+        free[k] = it.pe; who[k] = [short(it.c.trip)];
       });
       P._free = free; P._dur = dur;
     });
@@ -8169,13 +8178,14 @@ window.YQ_TASKS = (function () {
       m.title = f.trip + T(' · завантажено ') + when(new Date(f.e), now) + (f.approx ? T(' · початок орієнтовно') : '');
       area.appendChild(m); label(lab, a, b, p);
     });
-    items.filter(function (it) { return it.d && it.d.getTime() <= until && it.d.getTime() >= t0 - 12 * HOUR; }).sort(function (a, b) { return (a.ps || a.d) - (b.ps || b.d); }).forEach(function (it) {
-      var c = it.c, tt = c ? (c.trip2 || null) : it.t, sb = it.d.getTime() - H2, rd = readyAt(it, now);
+    /* everything that holds people in this window is drawn — also an old or a timeless one — so no one is busy unseen */
+    items.filter(function (it) { return (it.ps && it.pe >= t0 && it.ps <= t1) || (it.d && it.d.getTime() <= until && it.d.getTime() >= t0 - 12 * HOUR); }).sort(function (a, b) { return (a.ps || a.d || 0) - (b.ps || b.d || 0); }).forEach(function (it) {
+      var c = it.c, tt = c ? (c.trip2 || null) : it.t, noT = !it.d, dT = noT ? (it.pe || t1) + H2 : it.d.getTime(), sb = dT - H2, rd = readyAt(it, now);
       var who = c ? (c.kind === 'I' ? T('контейнер') : (tt ? tt.truck : '—')) + ' · ' + short(c.trip) : it.t.truck + ' · ' + T('без конс.');
-      var lab0 = who + T(' · почати до ') + hhmm(new Date(sb)), dx = pc(it.d.getTime());
-      var bad = issues(it, now).length, late = it.ps ? it.ps > sb : rd > sb;
-      var lv = it.run ? 'run' : bad || late ? 'hot' : c ? (c.wait ? 'warn' : 'ok') : (it.d - now < 12 * HOUR ? 'warn' : 'idle');
-      var ttl = (c ? c.trip + (tt ? ' · ' + tt.truck + ' ' + (tt.drivers || '') : '') + ' · ' + c.code : it.t.truck + ' · ' + (it.t.dest || '') + ' · ' + T('без консолідації')) + T(' · почати до ') + when(new Date(sb), now);
+      var lab0 = who + (noT ? T(' · час виїзду невідомий') : T(' · почати до ') + hhmm(new Date(sb))), dx = noT ? pc(it.pe || t1) : pc(dT);
+      var bad = issues(it, now).length, late = noT ? false : it.ps ? it.ps > sb : rd > sb;
+      var lv = it.run ? 'run' : bad || late ? 'hot' : c ? (c.wait ? 'warn' : 'ok') : (!noT && it.d - now < 12 * HOUR ? 'warn' : 'idle');
+      var ttl = (c ? c.trip + (tt ? ' · ' + tt.truck + ' ' + (tt.drivers || '') : '') + ' · ' + c.code : it.t.truck + ' · ' + (it.t.dest || '') + ' · ' + T('без консолідації')) + (noT ? T(' · час виїзду невідомий') : T(' · почати до ') + when(new Date(sb), now)) + (it.why ? '\n' + it.why : '');
       if (!c) {
         var ba = it.ps ? pc(Math.max(it.ps, t0)) : pc(sb), bb = it.pe ? pc(it.pe) : pc(sb), pb = put(ba, Math.max(bb, dx), lab0);
         if (it.ps) { var bm = el('div', 'cx-mk lv-idle' + (it.ps > sb ? ' late' : '')); bm.style.left = ba + '%'; bm.style.width = Math.max(0.8, bb - ba) + '%'; bm.style.top = (pb.r * 18) + 'px'; bm.title = ttl + T(' · якщо поставлять консолідацію: ') + hhmm(new Date(it.ps)) + '–' + hhmm(new Date(it.pe)); area.appendChild(bm); }
@@ -8190,11 +8200,11 @@ window.YQ_TASKS = (function () {
       var lab = (it.run ? T('вантажать · ') : '') + lab0, p = put(a, Math.max(b, dx), lab);
       var m = el('button', 'cx-mk lv-' + lv + (c.kind === 'I' ? ' rail' : '')); m.type = 'button';
       m.style.left = a + '%'; m.style.width = Math.max(0.8, b - a) + '%'; m.style.top = (p.r * 18) + 'px';
-      m.title = ttl + (it.ps ? T(' · за планом ') + hhmm(new Date(it.ps)) + '–' + hhmm(new Date(it.pe)) : '') + (c.wait ? ' · ' + T('чекає вантаж') : '');
+      m.title = ttl.split('\n')[0] + (it.ps ? T(' · за планом ') + hhmm(new Date(it.ps)) + '–' + hhmm(new Date(it.pe)) : '') + (it.why ? '\n' + it.why : '');
       m.addEventListener('click', function () { flash(keyOf(it)); });
       area.appendChild(m);
       if (it.run) { var nw = pc(now.getTime()); if (nw > a && nw < b) { var g = el('i', 'cx-mkr'); g.style.left = nw + '%'; g.style.width = (b - nw) + '%'; g.style.top = (p.r * 18) + 'px'; area.appendChild(g); } }
-      var dp = el('i', 'cx-dep lv-' + lv); dp.style.left = dx + '%'; dp.style.top = (p.r * 18) + 'px'; area.appendChild(dp);
+      if (!noT) { var dp = el('i', 'cx-dep lv-' + lv); dp.style.left = dx + '%'; dp.style.top = (p.r * 18) + 'px'; area.appendChild(dp); }
       label(lab, a, Math.max(b, dx), p);
     });
     area.style.height = Math.max(1, rows.length) * 18 + 4 + 'px';
