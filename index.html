@@ -1860,7 +1860,7 @@ li.gone { opacity: .78; }
 .cx-tile.t-rno { --tc: var(--t-rno); } .cx-tile.t-sbt { --tc: var(--t-sbt); } .cx-tile.t-sck { --tc: var(--t-sck); } .cx-tile.t-other { --tc: var(--t-other); }
 .cx-tile { border-left: 3px solid var(--tc) !important; }
 .cx-tile.lv-hot { border-left-color: var(--hot) !important; }
-.cx-tile .cx-top { display: grid !important; grid-template-columns: auto 82px minmax(0, 1fr) auto !important; align-items: start; gap: 10px; cursor: pointer; outline: none; }
+.cx-tile .cx-top { display: grid !important; grid-template-columns: auto 104px minmax(0, 1fr) auto !important; align-items: start; gap: 10px; cursor: pointer; outline: none; }
 .cx-tile .cx-top:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 8px; }
 .cx-qn { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 12px var(--font-body); background: color-mix(in srgb, var(--tc) 22%, transparent); color: var(--tc); margin-top: 2px; }
 .cx-tile.lv-hot .cx-qn { background: color-mix(in srgb, var(--hot) 22%, transparent); color: var(--hot); }
@@ -1915,6 +1915,22 @@ li.gone { opacity: .78; }
 .cx-tile .cx-trip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .cx-tile .cx-id { min-width: 0; }
 .cx-mis { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: 4px; border-radius: 50%; background: var(--warn); color: var(--bg); font: 800 10px/15px var(--font-body); cursor: help; align-self: center; }
+
+/* deadline frame: fixed place, white text, the frame colour is the state */
+.r-top .due, .cx-tile .cx-tm { --fc: var(--muted); width: auto; border: 1.5px solid color-mix(in srgb, var(--fc) 75%, transparent); background: color-mix(in srgb, var(--fc) 12%, transparent); border-radius: 10px; padding: 6px 10px; min-width: 118px; box-sizing: border-box; align-self: start; }
+.cx-tile .cx-tm { min-width: 0; width: 104px; padding: 5px 8px; }
+@media (max-width: 520px) { .cx-tile .cx-top { grid-template-columns: auto 100px minmax(0, 1fr) !important; } .cx-tile .cx-tm { width: 100px; } .cx-tile .cx-top > :nth-child(4) { grid-column: 3; grid-row: 2; text-align: left; margin-top: -4px; } }
+.r-top .due.okf, .r-top .due.ok, .cx-tile .cx-tm.fr-okf { --fc: var(--ok); }
+.r-top .due.soon, .cx-tile .cx-tm.fr-soon { --fc: var(--warn); }
+.r-top .due.late, .cx-tile .cx-tm.fr-late { --fc: var(--hot); }
+.r-top .due.none, .r-top .due.gone, .cx-tile .cx-tm.fr-none { --fc: var(--muted); }
+.r-top .due b, .r-top .due.late b, .r-top .due.soon b, .r-top .due.ok b, .cx-tile .cx-tm b { color: var(--fg) !important; }
+.r-top .due span, .r-top .due.late span, .cx-tile .cx-tm small { color: color-mix(in srgb, var(--fg) 70%, transparent) !important; }
+.r-top .due.late span:last-child { color: var(--fg) !important; font-weight: 600; }
+.r-top .due b, .r-top .due span { white-space: nowrap; }
+.r-top .due { width: max-content; max-width: 100%; }
+.r-top .due.gone { max-width: min(240px, 100%); }
+.r-top .due.gone span:last-child { white-space: normal; }
 </style>
 </head>
 <body>
@@ -4693,13 +4709,13 @@ window.YQ_TASKS = (function () {
       due.appendChild(el('span', 'tk', yqT('Виїхати до')));
       due.appendChild(el('b', null, fmtTime(t.ready)));
       due.appendChild(el('span', null, dw < 0 ? yqT('запізнення ') + rel(dw) : yqT('через ') + rel(dw)));
-      if (dw < 0) due.className += ' late'; else if (dw < 2 * 3600000) due.className += ' soon';
+      if (dw < 0) due.className += ' late'; else if (dw < 2 * 3600000) due.className += ' soon'; else due.className += ' okf';
     } else if (t.ready !== null) {
       var sb = startBy(t), diff = sb - now;
       due.appendChild(el('span', 'tk', yqT('Почати до')));
       due.appendChild(el('b', null, fmtTime(sb)));
       due.appendChild(el('span', null, diff < 0 ? yqT('запізнення ') + rel(diff) : yqT('через ') + rel(diff)));
-      if (diff < 0) due.className += ' late'; else if (diff < 2 * 3600000) due.className += ' soon';
+      if (diff < 0) due.className += ' late'; else if (diff < 2 * 3600000) due.className += ' soon'; else due.className += ' okf';
     } else {
       due.className += ' none';
       due.appendChild(el('span', 'tk', yqT('Без часу')));
@@ -7666,7 +7682,10 @@ window.YQ_TASKS = (function () {
     box.id = key;
     var top = el('div', 'cx-top'); top.tabIndex = 0; top.setAttribute('role', 'button');
     if (it.qn) top.appendChild(el('span', 'cx-qn', String(it.qn)));
-    var tm = el('div', 'cx-tm'); tm.appendChild(el('small', null, it.d ? (c && c.kind === 'I' ? T('дедлайн') : T('виїзд')) : '')); tm.appendChild(el('b', null, it.d ? hhmm(it.d) : '—')); tm.appendChild(el('small', null, it.d ? dayLbl(it.d, now) : (c && c.kind === 'I' ? T('контейнер') : T('час невідомий')))); top.appendChild(tm);
+    /* the deadline in a frame on its fixed place: white text, the frame's colour is the state */
+    var sbx = it.d ? (it.dl || it.d).getTime() - H2 : null, dfx = sbx === null ? null : sbx - now.getTime();
+    var fst = !it.d || (c && c.done) ? 'none' : dfx < 0 || (it.ps && it.ps > sbx) ? 'late' : dfx < H2 ? 'soon' : 'okf';
+    var tm = el('div', 'cx-tm fr-' + fst); tm.appendChild(el('small', null, it.d ? (c && c.kind === 'I' ? T('дедлайн') : T('виїзд')) : '')); tm.appendChild(el('b', null, it.d ? hhmm(it.d) : '—')); tm.appendChild(el('small', null, it.d ? dayLbl(it.d, now) : (c && c.kind === 'I' ? T('контейнер') : T('час невідомий')))); top.appendChild(tm);
     var id = el('div', 'cx-id');
     id.appendChild(el('b', 'cx-trip', c ? tripTxt(c.trip) : T('Трак ') + t.truck));
     id.appendChild(el('div', 'cx-lane', (c ? (c.kind === 'I' ? T('контейнер → ') : T('хайвей → ')) + laneName(c) : '→ ' + (t.dest || t.code))));
@@ -7989,13 +8008,35 @@ window.YQ_TASKS = (function () {
   /* the plan in time: each shift's consolidations laid onto its loading people in plan order (from the shift's real start
      or now, not before the cargo is on the yard); what is being loaded starts at its real LOADING time.
      Rebuilt on every refresh, so going out of plan order simply moves the rest. */
+  /* who loads, as lanes (the time each is free): before anyone is assigned — 2 people (the Friday night: everyone; a split
+     set by hand wins). Once people are assigned on the shift on now: as many as are really on consolidation, and a person
+     unloading joins loading when their trailer is done and no unassigned unloading is left. */
+  function lanesFor(P, now) {
+    var t = now.getTime(), s0 = P._s0, night = !/Денна|Перша/.test(P.sh.name);
+    var n = P.dSet ? Math.max(1, P.cP) : night && P.sh.s.getDay() === 5 ? Math.max(1, P.total) : 2, def = [];
+    for (var i = 0; i < n; i++) def.push(s0);
+    var isNow = P.sh.s.getTime() <= t && t < P.sh.e.getTime(), S = window.YQ_TASKS && YQ_TASKS._s;
+    if (!isNow || !S || !S.tasks) return def;
+    var act = S.tasks.filter(function (x) { return (x.status === 'assigned' || x.status === 'started') && x.workers && x.workers.length; });
+    var cons = act.filter(function (x) { return x.kind === 'cons'; }), dec = act.filter(function (x) { return x.kind !== 'cons' && x.kind !== 'ship'; });
+    if (!cons.length && !dec.length) return def;
+    var cw = {}, lanes = [];
+    cons.forEach(function (x) { x.workers.forEach(function (w) { cw[w] = 1; }); });
+    Object.keys(cw).forEach(function () { lanes.push(s0); });
+    if ((P.deconN || 0) - dec.length <= 0) dec.forEach(function (x) {
+      var end = Math.max(t, (x.status === 'started' && x.startedAt ? x.startedAt : t) + 2.5 * HOUR);
+      x.workers.forEach(function (w) { if (!cw[w]) { cw[w] = 1; lanes.push(Math.min(end, P.sh.e.getTime())); } });
+    });
+    if (!lanes.length) lanes.push(s0);
+    P.lanesReal = true;
+    return lanes;
+  }
   function planSlots(PLAN, now, items) {
     var CL = (DATA && DATA.clog) || [], st = {}, dn = {}, t = now.getTime();
     CL.forEach(function (ev) { var u = String(ev.now || '').trim().toUpperCase(); if (u === 'LOADING') st[ev.trip] = ev.at; if (ev.was && !DONE_ST.test(ev.was) && DONE_ST.test(u)) dn[ev.trip] = ev.at; });
     var first = function (a) { var k = 0; for (var i = 1; i < a.length; i++) if (a[i] < a[k]) k = i; return k; };
     PLAN.forEach(function (P) {
-      var free = [], n = Math.max(1, P.cP || 0), dur = loadH() * HOUR * (P._kC || 1);
-      for (var i = 0; i < n; i++) free.push(P._s0);
+      var free = lanesFor(P, now), dur = loadH() * HOUR * (P._kC || 1);
       P.cons.forEach(function (it) {
         it.ps = it.pe = null; it.run = false;
         if (!it.c || it.c.done || it.c.st !== 'LOADING') return;
@@ -8012,14 +8053,7 @@ window.YQ_TASKS = (function () {
     /* trucks without a consolidation: where they would stand if one were posted — in the free time of the shift that
        would load them, after the real ones; they never move the real plan and are not counted in people */
     var bare = (items || []).filter(function (it) { return !it.c && it.d; }).sort(function (a, b) { return a.d - b.d; });
-    /* how many load them: as usual 2; the Friday night — everyone on the shift; a split set by hand wins */
-    PLAN.forEach(function (P) {
-      P.bareN = 0;
-      var night = !/Денна|Перша/.test(P.sh.name), nb = P.dSet ? Math.max(1, P.cP) : night && P.sh.s.getDay() === 5 ? Math.max(1, P.total) : 2;
-      var f = P._free.slice().sort(function (a, b) { return a - b; }).slice(0, nb);
-      while (f.length < nb) f.push(P._s0);
-      P._bfree = f;
-    });
+    PLAN.forEach(function (P) { P.bareN = 0; P._bfree = P._free; });
     bare.forEach(function (it) {
       it.ps = it.pe = null;
       var sb = it.d.getTime() - H2;
