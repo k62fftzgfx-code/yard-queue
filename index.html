@@ -1930,6 +1930,14 @@ li.gone { opacity: .78; }
 .cx-tile .cx-tm { border: 0; background: color-mix(in srgb, var(--fg) 6%, transparent); border-radius: 7px; width: 104px; min-height: 66px; padding: 6px 9px; box-sizing: border-box; align-self: start; }
 @media (max-width: 520px) { .r-top .due.tile { width: 100%; min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 8px; text-align: left; } }
 @media (max-width: 520px) { .cx-tile .cx-top { grid-template-columns: auto 100px minmax(0, 1fr) !important; } .cx-tile .cx-tm { width: 100px; } .cx-tile .cx-top > :nth-child(4) { grid-column: 3; grid-row: 2; text-align: left; margin-top: -4px; } }
+
+/* one action line on the decon tile */
+.iss-one { display: flex; align-items: center; gap: 8px; min-height: 20px; font-size: 13.5px; font-weight: 600; min-width: 0; }
+.iss-one .iss { list-style: none; overflow-wrap: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.iss-one .iss.red { color: var(--hot); } .iss-one .iss.amber { color: var(--warn); }
+.iss-one .iss-more { flex: none; font-size: 11.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
+.detail > .issues { margin: 8px 14px 4px; }
+.r-top .due.hotd .tk::before { content: 'HOT · '; color: var(--hot); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -4573,23 +4581,23 @@ window.YQ_TASKS = (function () {
     if (!t.allLoaded && !t.working && sb !== null && sb < now) out.push({ lvl: 'red', text: yqT('Запізнюємось: розвантаження треба було почати ') + rel(now - sb) + yqT(' тому') });
     if (!t.yard && sam && sam.eta && sb !== null && sam.eta > sb) out.push({ lvl: 'red', text: yqT('Samsara: трак буде ') + fmtTime(sam.eta) + yqT(', а почати треба до ') + fmtTime(sb) });
     if (!t.yard && t.etaEnd && t.etaEnd < now && !(sam && sam.eta > now)) out.push({ lvl: 'red', text: yqT('ETA минув ') + rel(now - t.etaEnd) + yqT(' тому, YARD на борді немає') });
-    if (!t.yard && /^PN$/i.test(t.eta || '') && sb !== null && sb - now < PN_RISK_H * 3600000) out.push({ lvl: 'red', text: yqT('PN: до початку розвантаження менше ') + PN_RISK_H + yqT(' год, а контейнер ще на колії') });
+    if (!t.yard && /^PN$/i.test(t.eta || '') && sb !== null && sb - now < PN_RISK_H * 3600000) out.push({ act: 1, lvl: 'red', text: yqT('PN: до початку розвантаження менше ') + PN_RISK_H + yqT(' год, а контейнер ще на колії') });
     /* One line per load and kind of change: the newest wins, repeats of the same change are not shown again. */
     var seenCh = {};
     recentChanges(12 * 3600000).filter(function (c) { var k = c.pro + '|' + (c.kind || 'dl'); if (String(c.trip).toUpperCase() !== t.trip.toUpperCase() || seenCh[k]) return false; seenCh[k] = 1; return true; }).forEach(function (c) {
       if (c.kind === 'unit') { out.push({ lvl: 'amber', text: yqT('Змінили номер трейлера: ') + chDetail(c) + ' (' + fmtTime(c.at) + ')' }); return; }
       if (c.kind === 'bst') return; /* shown below for as long as the status stays */
-      if (c.kind === 'st') { if (!t.unloaded) out.push({ lvl: 'red', text: yqT('На борді прибрали UNLOADED (') + fmtTime(c.at) + yqT('), хоча трейлер уже розвантажували') }); return; }
+      if (c.kind === 'st') { if (!t.unloaded) out.push({ act: 1, lvl: 'red', text: yqT('На борді прибрали UNLOADED (') + fmtTime(c.at) + yqT('), хоча трейлер уже розвантажували') }); return; }
       out.push({ lvl: c.kind === 'note' ? 'amber' : c.ft && c.tt && c.tt < c.ft ? 'red' : 'amber', text: (c.kind === 'note' ? yqT('Нова примітка: ') : yqT('Дедлайн змінено: ')) + chText(c) });
     });
     if (!t.yard && !t.eta) out.push({ lvl: 'amber', text: yqT('На борді немає Unit ETA / Deramp') });
     if (!t.yard && sb !== null && t.etaEnd && t.etaEnd > sb && samFresh && sam.eta <= sb) out.push({ lvl: 'amber', text: yqT('За бордою трейлер приїде пізно (до ') + hm(t.etaEnd) + yqT('), але Samsara показує ') + fmtTime(sam.eta) + yqT(': встигаємо, якщо трак не зупиниться надовго') });
     else if (!t.yard && sb !== null && t.etaEnd && t.etaEnd > sb && !samFresh) out.push({ lvl: 'red', text: yqT('За бордою трейлер приїде пізно: ETA до ') + fmtEta(t) + yqT(', а почати треба до ') + fmtTime(sb) });
     t.ships.forEach(function (s) {
-      if (/^(CH\/NOK|SELL)$/i.test(s.status || '')) out.push({ lvl: 'red', text: s.pro + ': ' + s.status.replace('/', ' / ') + yqT(' — проблема з вантажем, перевір борду') });
+      if (/^(CH\/NOK|SELL)$/i.test(s.status || '')) out.push({ act: 1, lvl: 'red', text: s.pro + ': ' + s.status.replace('/', ' / ') + yqT(' — проблема з вантажем, перевір борду') });
       if (s.loaded) return;
-      if (s.missing) out.push({ lvl: 'amber', text: s.pro + yqT(': на борді ') + s.found + yqT(' з ') + s.total + yqT(' пал., не вистачає ') + s.missing });
-      if (s.excess) out.push({ lvl: 'amber', text: s.pro + yqT(': на борді ') + s.found + yqT(' пал. при Total ') + s.total + yqT(', забагато на ') + s.excess });
+      if (s.missing) out.push({ act: 1, lvl: 'amber', text: s.pro + yqT(': на борді ') + s.found + yqT(' з ') + s.total + yqT(' пал., не вистачає ') + s.missing });
+      if (s.excess) out.push({ act: 1, lvl: 'amber', text: s.pro + yqT(': на борді ') + s.found + yqT(' пал. при Total ') + s.total + yqT(', забагато на ') + s.excess });
     });
     /* parts still on the road: one short line (the details are in the loads list);
        a part already on the yard, not unloaded: its own line — those trailers are worth unloading together */
@@ -4605,7 +4613,7 @@ window.YQ_TASKS = (function () {
       });
     });
     Object.keys(yardP).forEach(function (tr) {
-      out.push({ lvl: 'amber', text: yqT('Частина ') + yardP[tr].join(', ') + yqT(' вже на ярді в ') + tr + yqT(' — краще розвантажити разом') });
+      out.push({ act: 1, lvl: 'amber', text: yqT('Частина ') + yardP[tr].join(', ') + yqT(' вже на ярді в ') + tr + yqT(' — краще розвантажити разом') });
     });
     if (nW) out.push({ lvl: 'info', text: '◷ ' + nW + ' ' + (nW === 1 ? yqT('вантаж чекає частину') : yqT('вантажі чекають частин')) + yqT(' з інших трейлерів') + (lastW ? yqT(' · найпізніше ') + fmtTime(lastW) : '') + (unk ? yqT(' · у деяких ETA не вказано') : '') });
     return out;
@@ -4727,12 +4735,18 @@ window.YQ_TASKS = (function () {
     var body = el('div', 'r-body');
     if (DOCKS_ON && t.yard && !t.unloaded && !t.allLoaded) body.appendChild(dockControl(t, now));
     var iss = t.allLoaded ? [] : issuesOf(t, now);
-    if (iss.length) {
-      var ul = el('ul', 'issues');
-      var rankL = { red: 0, amber: 1, info: 2 };
-      iss.sort(function (a, b) { return rankL[a.lvl] - rankL[b.lvl]; }).forEach(function (x) { ul.appendChild(el('li', 'iss ' + x.lvl, x.text)); });
-      body.appendChild(ul);
+    /* on the tile: one line, always there (same height on every tile) — only what needs action and is shown nowhere else;
+       the full list is in the opened view */
+    var rankL = { red: 0, amber: 1, info: 2 };
+    iss.sort(function (a, b) { return rankL[a.lvl] - rankL[b.lvl]; });
+    var acts = iss.filter(function (x) { return x.act; }), one = el('div', 'iss-one');
+    if (acts.length) {
+      var li1 = el('span', 'iss ' + acts[0].lvl, acts[0].text); li1.title = acts.map(function (x) { return x.text; }).join('\n');
+      one.appendChild(li1);
+      if (acts.length > 1) one.appendChild(el('span', 'iss-more', '+' + (acts.length - 1)));
     }
+    body.appendChild(one);
+    if (t.hot) due.classList.add('hotd');
     var tiles = el('div', 'tiles');
     var tile = function (k, v, sub1, sub2, cls) { var w = el('div', 'tile'); var l1 = el('div', 'tl1'); l1.appendChild(el('span', 'tk', k)); l1.appendChild(el('b', null, v)); w.appendChild(l1); if (sub1) w.appendChild(el('small', null, sub1)); if (sub2) w.appendChild(el('small', cls || null, sub2)); tiles.appendChild(w); };
     var sam = state.sam[t.trip.toUpperCase()], samTxt = '', samCls = 'samsub';
@@ -4768,6 +4782,7 @@ window.YQ_TASKS = (function () {
     body.classList.add('has-chev'); body.appendChild(chev); /* bottom right, on the row of the assign button */
 
     var d = el('div', 'detail');
+    if (iss.length) { var ulF = el('ul', 'issues'); iss.forEach(function (x) { ulF.appendChild(el('li', 'iss ' + x.lvl, x.text)); }); d.appendChild(ulF); }
     if (t.closes.length) d.appendChild(el('div', 'c-ft good', yqT('✓ Добирає останню частину: ') + t.closes.join(', ')));
     t.notes.forEach(function (n) { d.appendChild(el('div', 'note-b', n)); });
     if (!t.ships.length) d.appendChild(el('div', 'note-b', yqT('У цьому трейлері на борді поки немає рядків з PRO#.')));
