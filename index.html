@@ -1673,6 +1673,8 @@ header > div:first-child { flex: 1 0 auto; }
 .cx-band { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
 .cx-band.night { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .cx-band span { position: absolute; top: 4px; left: 6px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.cx-band span i.cx-bsoft { font-style: normal; opacity: .65; }
+.cx-mk.lv-idle { opacity: .75; }
 .cx-tla { position: relative; }
 .cx-mk { position: absolute; height: 15px; border: 0; border-radius: 4px; padding: 0 4px; font: 600 10px/15px var(--font-body); color: var(--fg); background: color-mix(in srgb, var(--ok) 30%, transparent); box-shadow: inset -3px 0 0 var(--ok); cursor: pointer; overflow: visible; text-align: left; white-space: nowrap; }
 .cx-mk span { position: relative; z-index: 1; }
@@ -7987,7 +7989,7 @@ window.YQ_TASKS = (function () {
   /* the plan in time: each shift's consolidations laid onto its loading people in plan order (from the shift's real start
      or now, not before the cargo is on the yard); what is being loaded starts at its real LOADING time.
      Rebuilt on every refresh, so going out of plan order simply moves the rest. */
-  function planSlots(PLAN, now) {
+  function planSlots(PLAN, now, items) {
     var CL = (DATA && DATA.clog) || [], st = {}, dn = {}, t = now.getTime();
     CL.forEach(function (ev) { var u = String(ev.now || '').trim().toUpperCase(); if (u === 'LOADING') st[ev.trip] = ev.at; if (ev.was && !DONE_ST.test(ev.was) && DONE_ST.test(u)) dn[ev.trip] = ev.at; });
     var first = function (a) { var k = 0; for (var i = 1; i < a.length; i++) if (a[i] < a[k]) k = i; return k; };
@@ -8005,15 +8007,40 @@ window.YQ_TASKS = (function () {
         var k = first(free), s0 = Math.max(free[k], readyAt(it, now));
         it.ps = s0; it.pe = s0 + dur; free[k] = it.pe;
       });
+      P._free = free; P._dur = dur;
+    });
+    /* trucks without a consolidation: where they would stand if one were posted — in the free time of the shift that
+       would load them, after the real ones; they never move the real plan and are not counted in people */
+    var bare = (items || []).filter(function (it) { return !it.c && it.d; }).sort(function (a, b) { return a.d - b.d; });
+    PLAN.forEach(function (P) { P.bareN = 0; });
+    bare.forEach(function (it) {
+      it.ps = it.pe = null;
+      var sb = it.d.getTime() - H2;
+      for (var i = 0; i < PLAN.length; i++) {
+        var P = PLAN[i], N = PLAN[i + 1], nES = N ? N.es : P.sh.e.getTime();
+        if (!(sb < nES + BUFFER)) continue; /* the last shift that still makes it — nothing is posted yet */
+        if (P._s0 >= P.sh.e.getTime()) continue;
+        var k = first(P._free), s0 = Math.max(P._free[k], P._s0);
+        it.ps = s0; it.pe = s0 + P._dur; P._free[k] = it.pe; P.bareN++;
+        break;
+      }
     });
     return { st: st, dn: dn };
   }
+  function plW(n, one, few, many) { var a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many); }
+  function bandLabel(sh, cnt) {
+    var sp = el('span', null, (sh.icon || '') + ' ' + hhmm(sh.s));
+    var x = cnt && cnt[sh.s.getTime()];
+    if (x && x.main) sp.appendChild(document.createTextNode(' · ' + x.main));
+    if (x && x.soft) sp.appendChild(el('i', 'cx-bsoft', ' · ' + x.soft));
+    return sp;
+  }
   /* the scale: shifts as bands, «now», each truck / container as its 2 h loading window ending at departure */
-  function timeline(shifts, items, now, until, facts) {
+  function timeline(shifts, items, now, until, facts, cnt) {
     var cur = shifts.filter(function (sh) { return sh.s.getTime() <= now.getTime(); })[0];
     var t0 = Math.min(now.getTime() - HOUR, cur ? cur.s.getTime() : Infinity), t1 = until, span = t1 - t0, pc = function (t) { return Math.max(0, Math.min(100, (t - t0) / span * 100)); };
     var w = el('div', 'cx-tl'), bands = el('div', 'cx-tlb');
-    shifts.forEach(function (sh) { var b = el('div', 'cx-band' + (/Денна|Перша/.test(sh.name) ? ' day' : ' night')); b.style.left = pc(sh.s.getTime()) + '%'; b.style.width = (pc(sh.e.getTime()) - pc(sh.s.getTime())) + '%'; b.appendChild(el('span', null, (sh.icon || '') + ' ' + hhmm(sh.s))); bands.appendChild(b); });
+    shifts.forEach(function (sh) { var b = el('div', 'cx-band' + (/Денна|Перша/.test(sh.name) ? ' day' : ' night')); b.style.left = pc(sh.s.getTime()) + '%'; b.style.width = (pc(sh.e.getTime()) - pc(sh.s.getTime())) + '%'; b.appendChild(bandLabel(sh, cnt)); bands.appendChild(b); });
     w.appendChild(bands); w.appendChild(dateRow(t0, t1, pc)); w.appendChild(hourRow(t0, t1, pc));
     var rows = [], area = el('div', 'cx-tla');
     /* each consolidation: its planned loading time (grey — already loaded, from the log; blue — loading now);
@@ -8045,10 +8072,11 @@ window.YQ_TASKS = (function () {
       var lv = it.run ? 'run' : bad || late ? 'hot' : c ? (c.wait ? 'warn' : 'ok') : (it.d - now < 12 * HOUR ? 'warn' : 'idle');
       var ttl = (c ? c.trip + (tt ? ' · ' + tt.truck + ' ' + (tt.drivers || '') : '') + ' · ' + c.code : it.t.truck + ' · ' + (it.t.dest || '') + ' · ' + T('без консолідації')) + T(' · почати до ') + when(new Date(sb), now);
       if (!c) {
-        var bx = pc(sb), pb = put(bx, Math.max(bx, dx), lab0);
-        var sk = el('i', 'cx-dep lv-idle'); sk.style.left = bx + '%'; sk.style.top = (pb.r * 18) + 'px'; sk.title = ttl; area.appendChild(sk);
+        var ba = it.ps ? pc(Math.max(it.ps, t0)) : pc(sb), bb = it.pe ? pc(it.pe) : pc(sb), pb = put(ba, Math.max(bb, dx), lab0);
+        if (it.ps) { var bm = el('div', 'cx-mk lv-idle' + (it.ps > sb ? ' late' : '')); bm.style.left = ba + '%'; bm.style.width = Math.max(0.8, bb - ba) + '%'; bm.style.top = (pb.r * 18) + 'px'; bm.title = ttl + T(' · якщо поставлять консолідацію: ') + hhmm(new Date(it.ps)) + '–' + hhmm(new Date(it.pe)); area.appendChild(bm); }
+        else { var sk = el('i', 'cx-dep lv-idle'); sk.style.left = pc(sb) + '%'; sk.style.top = (pb.r * 18) + 'px'; sk.title = ttl; area.appendChild(sk); }
         var dq = el('i', 'cx-dep lv-idle'); dq.style.left = dx + '%'; dq.style.top = (pb.r * 18) + 'px'; area.appendChild(dq);
-        label(lab0, bx, Math.max(bx, dx), pb);
+        label(lab0, ba, Math.max(bb, dx), pb);
         return;
       }
       var s0 = it.ps || Math.max(rd, sb - H2), e0 = it.pe || sb;
@@ -8188,7 +8216,7 @@ window.YQ_TASKS = (function () {
     });
   }
   /* the deconsolidation scale, in the same look: each trailer is the window it can be started in (arrival or now → «почати до») */
-  function deconTimeline(now) {
+  function deconTimeline(now, cnt) {
     var D = window.YQ_DECON_T; if (!D || !D.list) return null;
     var until = now.getTime() + HORIZON * HOUR, t0 = now.getTime() - HOUR, span = until - t0, pc = function (t) { return Math.max(0, Math.min(100, (t - t0) / span * 100)); };
     var w = el('section', 'cx-dtl'), hd = el('div', 'cx-dtlh'); hd.appendChild(el('b', null, T('Прибуття на найближчі ') + HORIZON + T(' год')));
@@ -8199,7 +8227,7 @@ window.YQ_TASKS = (function () {
     var ss = seg([['arr', T('За прибуттям')], ['prio', T('За пріоритетом')]], DSORT, function (k) { DSORT = k; try { localStorage.setItem('yq_dtl_sort', k); } catch (e) {} render(); }, T('Сортування'));
     hd.appendChild(ss); w.appendChild(hd);
     var tl = el('div', 'cx-tl'), bands = el('div', 'cx-tlb');
-    shiftsAround(now, HORIZON).filter(function (sh) { return sh.e > now && sh.s.getTime() < until; }).forEach(function (sh) { var b = el('div', 'cx-band' + (/Денна|Перша/.test(sh.name) ? ' day' : ' night')); b.style.left = pc(sh.s.getTime()) + '%'; b.style.width = (pc(sh.e.getTime()) - pc(sh.s.getTime())) + '%'; b.appendChild(el('span', null, (sh.icon || '') + ' ' + hhmm(sh.s))); bands.appendChild(b); });
+    shiftsAround(now, HORIZON).filter(function (sh) { return sh.e > now && sh.s.getTime() < until; }).forEach(function (sh) { var b = el('div', 'cx-band' + (/Денна|Перша/.test(sh.name) ? ' day' : ' night')); b.style.left = pc(sh.s.getTime()) + '%'; b.style.width = (pc(sh.e.getTime()) - pc(sh.s.getTime())) + '%'; b.appendChild(bandLabel(sh, cnt)); bands.appendChild(b); });
     tl.appendChild(bands); tl.appendChild(dateRow(t0, until, pc)); tl.appendChild(hourRow(t0, until, pc));
     var area = el('div', 'cx-tla'), rows = [];
     /* as before: the trailers still on the road — the board's ETA window, «почати до» as a tick, Samsara as a dot */
@@ -8322,7 +8350,7 @@ window.YQ_TASKS = (function () {
     if (ov) { var oldP = ov.querySelector('.pl-box'); if (oldP) oldP.remove(); }
     if (slot) { slot.textContent = ''; if (PLAN.length) slot.appendChild(signals(PLAN, now)); }
     if (!document.body.classList.contains('cx')) {
-      var tlb = document.getElementById('tlBox'), oldD = document.getElementById('cxDtl'), dt = deconTimeline(now);
+      var tlb = document.getElementById('tlBox'), oldD = document.getElementById('cxDtl'), dt = deconTimeline(now, (function () { var m = {}; PLAN.forEach(function (P) { m[P.sh.s.getTime()] = { main: P.deconN ? plW(P.deconN, T('трейлер'), T('трейлери'), T('трейлерів')) : T('нічого') }; }); return m; })());
       if (oldD) oldD.remove();
       if (dt && tlb && tlb.parentNode) { dt.id = 'cxDtl'; tlb.parentNode.insertBefore(dt, tlb); }
     }
@@ -8362,13 +8390,21 @@ window.YQ_TASKS = (function () {
     var view = items.filter(function (it) { return ok(it.c ? it.c.code : it.t.code); });
     /* the scale, then every trailer of the horizon: equal tiles in departure order, a thin line where a shift begins */
     var shifts = pShifts, plan = PLAN, placed = {};
-    var SL = planSlots(PLAN, now), facts = [];
+    var SL = planSlots(PLAN, now, items), facts = [];
     if (M) M.done.forEach(function (c) {
       var e = SL.dn[c.trip]; if (!e || !ok(c.code)) return;
       var s = SL.st[c.trip], tt = c.trip2;
       facts.push({ trip: c.trip, who: (c.kind === 'I' ? T('контейнер') : (tt ? tt.truck : '—')) + ' · ' + short(c.trip), s: s && s < e ? s : e - loadH() * HOUR, e: e, approx: !(s && s < e) });
     });
-    cont.appendChild(timeline(shifts, view, now, until, facts));
+    var cntC = {};
+    PLAN.forEach(function (P) {
+      var s0 = P.sh.s.getTime(), e0 = P.sh.e.getTime(), h = 0, ii = 0;
+      P.cons.forEach(function (it) { if (!it.c || it.c.done) return; if (it.c.kind === 'I') ii++; else h++; });
+      Object.keys(SL.dn).forEach(function (tr) { var t = SL.dn[tr]; if (t >= s0 && t < e0) { if (/-I-/.test(tr)) ii++; else h++; } });
+      var parts = []; if (h) parts.push(plW(h, T('хайвей'), T('хайвеї'), T('хайвеїв'))); if (ii) parts.push(plW(ii, T('контейнер'), T('контейнери'), T('контейнерів')));
+      cntC[s0] = { main: parts.join(' · ') || (P.bareN ? '' : T('нічого')), soft: P.bareN ? P.bareN + T(' без конс.') : '' };
+    });
+    cont.appendChild(timeline(shifts, view, now, until, facts, cntC));
     cont.appendChild(legend([['sw ok', T('усі вантажі на ярді — можна вантажити')], ['sw warn', T('чекає вантаж')], ['sw hot', T('проблема / не встигає')], ['sw idle', T('трак без консолідації')],
       ['bar', T('брусок — коли вантажимо за планом (план перебудовується від факту)')], ['done', T('вже завантажено')], ['run', T('вантажать зараз')], ['tick', T('виїзд (контейнер — дедлайн)')], ['now', T('зараз')], ['night', T('нічна зміна')]]));
     var vk = {}; view.forEach(function (it) { vk[it.key] = 1; });
