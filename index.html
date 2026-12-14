@@ -4398,7 +4398,7 @@ window.YQ_TASKS = (function () {
       if (g.kOff || /^(OFFLOADING|UNLOADING|IN PROGRESS)$/i.test(g.ustatus)) t.working = true;
       /* one trailer, several rows: it is empty only when every one of its rows says UNLOADED (counted row by row) */
       if (g.kRows) { t.nRows = (t.nRows || 0) + g.kRows; t.nUnl = (t.nUnl || 0) + (g.kUnl || 0); }
-      else { t.nRows = (t.nRows || 0) + 1; if (/^UNLOADED$/i.test(g.ustatus)) t.nUnl = (t.nUnl || 0) + 1; }
+      /* a day with no Unit status on any row (e.g. a part row of a split load, no PRO) does not hold the trailer on the yard */
       if (g.hot) { t.hot = true; if (!t.hotReason) t.hotReason = g.hotReason; }
       g.notes.forEach(function (n) { if (t.notes.indexOf(n) < 0) t.notes.push(n); });
       if (t.days.indexOf(g.day) < 0) t.days.push(g.day);
@@ -5671,7 +5671,7 @@ window.YQ_TASKS = (function () {
   }
   /* ---- consolidation (board 3.2 Outbound Ops): linehaul units of a day, who loaded them ---- */
   var CONS_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-  var CONS_DONE = /^(LOADED|SCALED|GOOD 2 GO|DISPATCHED|IN TRANSIT|IG|DELIVERED|ARRIVED|[A-Z]{3}\s*YD)$/i;
+  var CONS_DONE = /^(LOADED|PN|SCALED|GOOD 2 GO|DISPATCHED|IN TRANSIT|IG|DELIVERED|ARRIVED|[A-Z]{3}\s*YD)$/i;
   function consUnits() {
     var C = window.YQ_CONS; if (!C || !C.sheets) return null;
     var out = [];
@@ -7187,7 +7187,7 @@ window.YQ_TASKS = (function () {
    - 3.2 Outbound Ops: consolidation blocks (Trip # MKM-49-H-1 / MKM-49-I-1 in F) with their loads, and the day pools
    - 2.1 Local, 2.2 Short/Mid Haul: pickups — where a PRO is now (MKM YD = on the yard) and its PU date/time (L)
    - NEW UNCOVERED BOARD MODEL → TRIPS: when each truck leaves the hub (Start time) — the loading order
-   A load is on the yard when any of the boards says YD. A consolidation that is LOADED / DISPATCHED / IN TRANSIT is done. */
+   A load is on the yard when any of the boards says YD. A consolidation that is LOADED / PN (a container: loaded) / DISPATCHED / IN TRANSIT is done. */
 (function () {
   var CXCFG = {
     MKM: { hub: 'MARKHAM', pu: [{ id: '1bzIums46Aw4G3eCReCA8UN-yTjI6UEyirLfPYcvm6wo', name: '2.x' }, { id: '1a6BTccudKiMgRwelXwJmaN1nRAu2dJax2iwMNzIEGHM', name: '2.x' }],
@@ -7195,8 +7195,8 @@ window.YQ_TASKS = (function () {
   };
   var SPOTS = 30, MAXW = { H: 43500, I: 57500 };
   /* «RNO YD», «SCK YD», «DEN YD»…: the trailer has already reached the destination yard */
-  var DONE_ST = /^(LOADED|DISPATCHED|IN TRANSIT|IG|DELIVERED|ARRIVED|COMPLETED?|(?!MKM)[A-Z]{3}\s*YD)$/i;
-  var ST_RANK = { 'PLANNING': 1, 'GOOD 2 LOAD': 2, 'LOADING': 3, 'LOADED': 4, 'DISPATCHED': 5, 'IN TRANSIT': 6 };
+  var DONE_ST = /^(LOADED|PN|DISPATCHED|IN TRANSIT|IG|DELIVERED|ARRIVED|COMPLETED?|(?!MKM)[A-Z]{3}\s*YD)$/i;
+  var ST_RANK = { 'PLANNING': 1, 'GOOD 2 LOAD': 2, 'LOADING': 3, 'LOADED': 4, 'PN': 5, 'DISPATCHED': 5, 'IN TRANSIT': 6 };
   var LANE_CODE = { 'RENO': 'RNO', 'STOCKTON': 'SCK', 'DENVER': 'DEN', 'SAN BERNARDINO': 'SBT', 'EAST': 'EAST', 'COLUMBUS': 'CMH', 'PHOENIX': 'PHX' };
   /* trip Dest (UNCOVERED) that fits a lane's end */
   var DEST_OK = { RNO: /NV|RNO|RENO/i, SCK: /STK|SCK|CA/i, DEN: /CO|DEN/i, SBT: /SB|AZ|CA/i, PHX: /AZ|PHX|SB/i };
@@ -7491,7 +7491,7 @@ window.YQ_TASKS = (function () {
   function laneName(c) { var p = String(c.lane || '').split('-').map(function (x) { return x.trim(); }).filter(Boolean); return p.length ? p[p.length - 1] : (c.code || ''); }
   function tc(code) { return 't-' + (/^(RNO|SBT|SCK)$/.test(code) ? code.toLowerCase() : 'other'); }
   function stTxt(st) {
-    var m = { 'PLANNING': T('план'), 'GOOD 2 LOAD': T('сформована'), 'LOADING': T('вантажать'), 'LOADED': T('завантажено · чекає диспетч'), 'DISPATCHED': T('передано водію'), 'IN TRANSIT': T('в дорозі'), 'IG': T('на рампі') };
+    var m = { 'PLANNING': T('план'), 'GOOD 2 LOAD': T('сформована'), 'LOADING': T('вантажать'), 'LOADED': T('завантажено · чекає диспетч'), 'DISPATCHED': T('передано водію'), 'IN TRANSIT': T('в дорозі'), 'IG': T('на рампі'), 'PN': T('PN · завантажено') };
     return m[st] || st || T('без статусу');
   }
   /* shifts of this location around now: [{s, e, kind label}] */
