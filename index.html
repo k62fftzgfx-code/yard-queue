@@ -8012,7 +8012,14 @@ window.YQ_TASKS = (function () {
     /* trucks without a consolidation: where they would stand if one were posted — in the free time of the shift that
        would load them, after the real ones; they never move the real plan and are not counted in people */
     var bare = (items || []).filter(function (it) { return !it.c && it.d; }).sort(function (a, b) { return a.d - b.d; });
-    PLAN.forEach(function (P) { P.bareN = 0; });
+    /* how many load them: as usual 2; the Friday night — everyone on the shift; a split set by hand wins */
+    PLAN.forEach(function (P) {
+      P.bareN = 0;
+      var night = !/Денна|Перша/.test(P.sh.name), nb = P.dSet ? Math.max(1, P.cP) : night && P.sh.s.getDay() === 5 ? Math.max(1, P.total) : 2;
+      var f = P._free.slice().sort(function (a, b) { return a - b; }).slice(0, nb);
+      while (f.length < nb) f.push(P._s0);
+      P._bfree = f;
+    });
     bare.forEach(function (it) {
       it.ps = it.pe = null;
       var sb = it.d.getTime() - H2;
@@ -8020,8 +8027,8 @@ window.YQ_TASKS = (function () {
         var P = PLAN[i], N = PLAN[i + 1], nES = N ? N.es : P.sh.e.getTime();
         if (!(sb < nES + BUFFER)) continue; /* the last shift that still makes it — nothing is posted yet */
         if (P._s0 >= P.sh.e.getTime()) continue;
-        var k = first(P._free), s0 = Math.max(P._free[k], P._s0);
-        it.ps = s0; it.pe = s0 + P._dur; P._free[k] = it.pe; P.bareN++;
+        var k = first(P._bfree), s0 = Math.max(P._bfree[k], P._s0);
+        it.ps = s0; it.pe = s0 + P._dur; P._bfree[k] = it.pe; P.bareN++;
         break;
       }
     });
