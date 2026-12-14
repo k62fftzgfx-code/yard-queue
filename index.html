@@ -1938,6 +1938,14 @@ li.gone { opacity: .78; }
 .iss-one .iss-more { flex: none; font-size: 11.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
 .detail > .issues { margin: 8px 14px 4px; }
 .r-top .due.hotd .tk::before { content: 'HOT · '; color: var(--hot); font-weight: 700; }
+
+/* decon filters */
+.dfrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.dfrow .chip.df { min-height: 34px; padding: 5px 12px; font-size: 13.5px; }
+.dfrow .chip.df.warn[aria-pressed="true"] { background: var(--hot); border-color: var(--hot); color: #fff; }
+h2.df-line { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+h2.df-line::before, h2.df-line::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+h2.df-line::before { flex: 0 0 18px; }
 </style>
 </head>
 <body>
@@ -1997,13 +2005,18 @@ li.gone { opacity: .78; }
     <div class="tl-legrow"><span class="tl-sam"><i class="lg-dot"></i><span id="samLeg">Samsara</span></span><div class="legend tl-legin"><span><i class="lg-bar"></i>вікно ETA з борди</span><span><i class="lg-sb"></i>почати розвантаження до</span><span><i class="lg-now"></i>зараз</span><span><i class="lg-sl ok"></i>запас є</span><span><i class="lg-sl tight"></i>запас менше 2 год</span><span><i class="lg-sl late"></i>не встигає</span><span><i class="lg-night"></i><span id="eveLeg">нічна зміна 18:00–06:00</span></span></div></div>
     <div id="tl"></div>
   </section>
+  <div id="dfRow" class="dfrow" role="group" aria-label="Фільтр трейлерів"></div>
   <section style="display:flex;flex-direction:column;gap:10px" id="workBox" hidden>
     <h2 id="hWork" data-base="Розвантажується зараз">Розвантажується зараз</h2>
     <ol class="list" id="work"></ol>
   </section>
-  <section style="display:flex;flex-direction:column;gap:10px">
+  <section style="display:flex;flex-direction:column;gap:10px" id="queueBox">
     <h2 id="qtitle" data-base="Трейлери на ярді">Трейлери на ярді</h2>
     <ol class="list" id="queue"></ol>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:10px" id="fBox" hidden>
+    <h2 id="hF" class="df-line">Їдуть</h2>
+    <ol class="list" id="fList"></ol>
   </section>
   <section style="display:flex;flex-direction:column;gap:10px" id="noEtaBox" hidden>
     <h2 id="hNoEta" data-base="Unit ETA / Deramp не проставлено">Unit ETA / Deramp не проставлено</h2>
@@ -4271,7 +4284,7 @@ window.YQ_TASKS = (function () {
   var XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   var WD = [yqT('Нд'), yqT('Пн'), yqT('Вт'), yqT('Ср'), yqT('Чт'), yqT('Пт'), yqT('Сб')];
   var $ = function (id) { return document.getElementById(id); };
-  var state = { term: 'all', groups: [], source: 'snapshot', at: null, day: 'all', busy: false, notice: null, changes: [], dbNote: '', autoOk: true, sam: {}, tab: 'unload', docks: {}, db: null, ev: { trips: {}, loads: {} } };
+  var state = { df: (function () { try { return localStorage.getItem('yq_dfilter') || 'all'; } catch (e) { return 'all'; } })(), term: 'all', groups: [], source: 'snapshot', at: null, day: 'all', busy: false, notice: null, changes: [], dbNote: '', autoOk: true, sam: {}, tab: 'unload', docks: {}, db: null, ev: { trips: {}, loads: {} } };
   var AUTO_MS = 180000;
   var GEO = { z: {}, st: {}, yard: [41.5998, -87.6906] };
   try { GEO = JSON.parse(document.getElementById('geo').textContent); } catch (e) {}
@@ -5695,7 +5708,7 @@ window.YQ_TASKS = (function () {
   };
   window.YQ_DECON_RENDER = function () { try { render(); } catch (e) {} };
   window.YQ_GOTO = function (trip) {
-    var k = String(trip).toUpperCase(); state.tab = 'unload'; state.day = 'all'; state.term = 'all'; openTrips[k] = true; render();
+    var k = String(trip).toUpperCase(); state.tab = 'unload'; state.day = 'all'; state.term = 'all'; state.df = 'all'; openTrips[k] = true; render();
     var li = document.getElementById('tr-' + k); if (li) { li.scrollIntoView({ behavior: 'smooth', block: 'start' }); li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); }
   };
   window.YQ_SET_CREW = function (sh, n) { state.shifts = state.shifts || {}; state.shifts[sh.s] = Object.assign({}, state.shifts[sh.s] || {}, { total: n }); saveShifts(); try { render(); } catch (e) {} };
@@ -6485,9 +6498,10 @@ window.YQ_TASKS = (function () {
     var setH = function (id, n) { var h = $(id); if (h) h.textContent = h.getAttribute('data-base') + (n ? ' · ' + n : ''); };
     setH('hWork', working.length); setH('qtitle', queue.length); setH('hIncoming', incoming.length); setH('hLate', late.length); setH('hPn', pn.length); setH('hNoEta', noEta.length);
     var jump = function (fn) { return function () { fn(); }; };
+    var setDf = function (k) { state.df = k; try { localStorage.setItem('yq_dfilter', k); } catch (e) {} render(); var r0 = $('dfRow'); if (r0) r0.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     var toEl = function (id) { return jump(function () { var e2 = $(id); if (e2) e2.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); };
-    [[lateQ, yqT('на ярді вже запізнюємось'), 'hot', toEl('queue')], [hotQ, yqT('HOT / ASAP на ярді'), 'hot', toEl('queue')], [late.length, yqT('ETA минув, не на ярді'), 'hot', toEl('lateBox')],
-     [noEta.length, yqT('без Unit ETA'), 'warn', toEl('noEtaBox')], [shortN, yqT('з нестачею палет'), 'warn', jump(function () { state.tab = 'check'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); })]]
+    [[lateQ, yqT('на ярді вже запізнюємось'), 'hot', toEl('queue')], [hotQ, yqT('HOT / ASAP на ярді'), 'hot', toEl('queue')], [late.length, yqT('ETA минув, не на ярді'), 'hot', jump(function () { setDf('prob'); })],
+     [noEta.length, yqT('без Unit ETA'), 'warn', jump(function () { setDf('prob'); })], [shortN, yqT('з нестачею палет'), 'warn', jump(function () { state.tab = 'check'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); })]]
       .forEach(function (x) {
         if (!x[0]) return;
         /* compact: icon + number; the text slides out on hover, the full text is also the tooltip */
@@ -6544,6 +6558,39 @@ window.YQ_TASKS = (function () {
     $('incomingBox').hidden = !incoming.length;
     incoming.forEach(function (t, i, arr) { ib.appendChild(rowFor(t, i + 1, now, arr)); });
 
+    /* one list with filters: «Усі» — what can be worked now (unloading, on the yard), then a line «Їдуть» and
+       everything not on the yard, each part by priority; the other chips show one group */
+    var away = noEta.concat(pendingAll).sort(byPriority);
+    var actOf = function (t) { try { return issuesOf(t, now).some(function (x) { return x.act; }); } catch (e) { return false; } };
+    var prob = noEta.concat(late).concat(queue.concat(working).concat(pn).concat(incoming).filter(actOf)).sort(byPriority);
+    var hotL = working.concat(queue).concat(away).filter(function (t) { return t.hot; }).sort(byPriority);
+    var nDone = allT.filter(function (t) { return t.unloaded && !t.noTrip; }).length;
+    var F = [['all', yqT('Усі'), working.length + queue.length + away.length], ['yard', yqT('На ярді'), queue.length], ['work', yqT('Розвантажуються'), working.length],
+      ['move', yqT('Їдуть'), incoming.length], ['pn', 'PN', pn.length], ['prob', yqT('⚠ Проблемні'), prob.length], ['hot', 'HOT', hotL.length], ['done', yqT('Розвантажені'), nDone]];
+    if (!F.some(function (x) { return x[0] === state.df; }) || state.df === 'done') state.df = 'all';
+    var dfr = $('dfRow'); dfr.textContent = '';
+    F.forEach(function (x) {
+      var b = el('button', 'chip df' + (x[0] === 'prob' && x[2] ? ' warn' : ''), x[1]); b.type = 'button';
+      b.setAttribute('aria-pressed', state.df === x[0] ? 'true' : 'false');
+      b.appendChild(el('small', null, String(x[2])));
+      b.addEventListener('click', function () { if (x[0] === 'done') { state.tab = 'done'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; } setDf(x[0]); });
+      dfr.appendChild(b);
+    });
+    ['noEtaBox', 'lateBox', 'pnBox', 'incomingBox'].forEach(function (id) { $(id).hidden = true; });
+    var fl = $('fList'); fl.textContent = '';
+    var pick = { yard: queue, work: working, move: incoming, pn: pn, prob: prob, hot: hotL }[state.df];
+    var showF = function (title, arr, cls) {
+      $('fBox').hidden = !arr.length && state.df === 'all'; $('hF').textContent = title + (arr.length ? ' · ' + arr.length : ''); $('hF').className = cls;
+      if (!arr.length) fl.appendChild(el('li', 'empty', yqT('Нічого немає.')));
+      arr.forEach(function (t, i, a2) { fl.appendChild(rowFor(t, i + 1, now, a2)); });
+    };
+    if (state.df === 'all') {
+      $('queueBox').hidden = false;
+      showF(yqT('Їдуть, ще не на ярді'), away, 'df-line');
+    } else {
+      $('workBox').hidden = true; $('queueBox').hidden = true;
+      showF(F.filter(function (x) { return x[0] === state.df; })[0][1], pick || [], '');
+    }
     renderOverview(allT, now);
     /* the consolidation planner shares the same people: hand it the trailers still to unload */
     try {
