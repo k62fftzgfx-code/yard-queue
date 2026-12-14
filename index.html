@@ -1916,21 +1916,17 @@ li.gone { opacity: .78; }
 .cx-tile .cx-id { min-width: 0; }
 .cx-mis { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: 4px; border-radius: 50%; background: var(--warn); color: var(--bg); font: 800 10px/15px var(--font-body); cursor: help; align-self: center; }
 
-/* deadline frame: fixed place, white text, the frame colour is the state */
-.r-top .due, .cx-tile .cx-tm { --fc: var(--muted); width: auto; border: 1.5px solid color-mix(in srgb, var(--fc) 75%, transparent); background: color-mix(in srgb, var(--fc) 12%, transparent); border-radius: 10px; padding: 6px 10px; min-width: 118px; box-sizing: border-box; align-self: start; }
-.cx-tile .cx-tm { min-width: 0; width: 104px; padding: 5px 8px; }
+/* deadline frame: fixed place, one size on every tile, light grey, no colours */
+.r-top .due, .cx-tile .cx-tm { border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 6%, transparent); border-radius: 10px; padding: 6px 10px; box-sizing: border-box; align-self: start; }
+.r-top .due { width: 196px; min-height: 86px; max-width: 100%; }
+.r-top .due b, .r-top .due.late b, .r-top .due.soon b, .r-top .due.ok b, .r-top .due.none b, .r-top .due.gone b, .cx-tile .cx-tm b { color: var(--fg) !important; }
+.r-top .due span, .r-top .due.late span, .r-top .due.gone span, .cx-tile .cx-tm small { color: var(--muted) !important; }
+.r-top .due b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-top .due span:last-child { white-space: normal; }
+.r-top .due.ok b { font-size: 16px; }
+.cx-tile .cx-tm { width: 104px; min-height: 66px; padding: 5px 8px; }
+@media (max-width: 520px) { .r-top .due { width: 100%; min-height: 54px; align-content: center; } }
 @media (max-width: 520px) { .cx-tile .cx-top { grid-template-columns: auto 100px minmax(0, 1fr) !important; } .cx-tile .cx-tm { width: 100px; } .cx-tile .cx-top > :nth-child(4) { grid-column: 3; grid-row: 2; text-align: left; margin-top: -4px; } }
-.r-top .due.okf, .r-top .due.ok, .cx-tile .cx-tm.fr-okf { --fc: var(--ok); }
-.r-top .due.soon, .cx-tile .cx-tm.fr-soon { --fc: var(--warn); }
-.r-top .due.late, .cx-tile .cx-tm.fr-late { --fc: var(--hot); }
-.r-top .due.none, .r-top .due.gone, .cx-tile .cx-tm.fr-none { --fc: var(--muted); }
-.r-top .due b, .r-top .due.late b, .r-top .due.soon b, .r-top .due.ok b, .cx-tile .cx-tm b { color: var(--fg) !important; }
-.r-top .due span, .r-top .due.late span, .cx-tile .cx-tm small { color: color-mix(in srgb, var(--fg) 70%, transparent) !important; }
-.r-top .due.late span:last-child { color: var(--fg) !important; font-weight: 600; }
-.r-top .due b, .r-top .due span { white-space: nowrap; }
-.r-top .due { width: max-content; max-width: 100%; }
-.r-top .due.gone { max-width: min(240px, 100%); }
-.r-top .due.gone span:last-child { white-space: normal; }
 </style>
 </head>
 <body>
