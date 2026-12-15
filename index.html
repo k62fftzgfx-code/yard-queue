@@ -1941,10 +1941,18 @@ li.gone { opacity: .78; }
 .detail > .issues { margin: 8px 14px 4px; }
 .r-top .due.hotd .tk::before { content: 'HOT · '; color: var(--hot); font-weight: 700; }
 
-/* decon filters */
-.dfrow { display: flex; flex-wrap: wrap; gap: 6px; }
-.dfrow .chip.df { min-height: 34px; padding: 5px 12px; font-size: 13.5px; }
-.dfrow .chip.df.warn[aria-pressed="true"] { background: var(--hot); border-color: var(--hot); color: #fff; }
+/* decon filters — like the top switch */
+.dfrow { display: flex; flex-wrap: nowrap; gap: 26px; overflow-x: auto; scrollbar-width: none; padding: 4px 16px 0 0; border-bottom: 1px solid var(--line); }
+.dfrow::-webkit-scrollbar { display: none; }
+.dft { position: relative; flex: none; border: 0; background: none; color: color-mix(in srgb, var(--muted) 85%, transparent); font: 500 15.5px/1.2 var(--font-body); padding: 8px 0 10px; cursor: pointer; transition: color .25s; white-space: nowrap; }
+.dft:hover { color: var(--fg); }
+.dft.on { color: var(--fg); font-weight: 600; }
+.dft.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+.dft.zero { opacity: .5; }
+.dft:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.dfb { position: absolute; top: 0; right: -15px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: color-mix(in srgb, var(--muted) 45%, transparent); color: var(--fg); font: 700 10px/16px var(--font-body); text-align: center; }
+.dfb.hot { background: var(--hot); color: #fff; }
+@media (max-width: 699px) { .dft { font-size: 14.5px; } .dfrow { gap: 24px; } }
 h2.df-line { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
 h2.df-line::before, h2.df-line::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 h2.df-line::before { flex: 0 0 18px; }
@@ -6568,13 +6576,14 @@ window.YQ_TASKS = (function () {
     var hotL = working.concat(queue).concat(away).filter(function (t) { return t.hot; }).sort(byPriority);
     var nDone = allT.filter(function (t) { return t.unloaded && !t.noTrip; }).length;
     var F = [['all', yqT('Усі'), working.length + queue.length + away.length], ['yard', yqT('На ярді'), queue.length], ['work', yqT('Розвантажуються'), working.length],
-      ['move', yqT('Їдуть'), incoming.length], ['pn', 'PN', pn.length], ['prob', yqT('⚠ Проблемні'), prob.length], ['hot', 'HOT', hotL.length], ['done', yqT('Розвантажені'), nDone]];
+      ['move', yqT('Їдуть'), incoming.length], ['pn', 'PN', pn.length], ['prob', yqT('Проблемні'), prob.length], ['hot', 'HOT', hotL.length]];
     if (!F.some(function (x) { return x[0] === state.df; }) || state.df === 'done') state.df = 'all';
     var dfr = $('dfRow'); dfr.textContent = '';
+    /* the same look as the Deconsolidation / Consolidation switch: plain text, the chosen one underlined, the count as a badge */
     F.forEach(function (x) {
-      var b = el('button', 'chip df' + (x[0] === 'prob' && x[2] ? ' warn' : ''), x[1]); b.type = 'button';
+      var b = el('button', 'dft' + (state.df === x[0] ? ' on' : '') + (x[0] !== 'all' && !x[2] ? ' zero' : ''), x[1]); b.type = 'button';
       b.setAttribute('aria-pressed', state.df === x[0] ? 'true' : 'false');
-      b.appendChild(el('small', null, String(x[2])));
+      if (x[0] !== 'all' && x[2]) b.appendChild(el('span', 'dfb' + ((x[0] === 'prob' || x[0] === 'hot') ? ' hot' : ''), String(x[2])));
       b.addEventListener('click', function () { if (x[0] === 'done') { state.tab = 'done'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; } setDf(x[0]); });
       dfr.appendChild(b);
     });
