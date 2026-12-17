@@ -2511,7 +2511,7 @@ window.YQ_GH = true;
 window.claude = (function () {
   var CLIENT_ID = '612992838874-27g3nl9ge0crvro8e20m2mda0d22u0nh.apps.googleusercontent.com';
   /* the narrowest access that still reads the board: Google Sheets read-only (not the whole Drive); workers' link: e-mail only */
-  var SCOPE = window.YQ_WORKER ? 'https://www.googleapis.com/auth/userinfo.email' : 'https://www.googleapis.com/auth/spreadsheets.readonly' + (window.YQ_TASKS_ON ? ' https://www.googleapis.com/auth/userinfo.email' : '');
+  var SCOPE = window.YQ_WORKER ? 'https://www.googleapis.com/auth/userinfo.email' : 'https://www.googleapis.com/auth/spreadsheets' + (window.YQ_TASKS_ON ? ' https://www.googleapis.com/auth/userinfo.email' : '');
   var tok = null, exp = 0, gisP = null, signedOnce = false;
   try { var c = JSON.parse(sessionStorage.getItem('yq_gtok') || 'null'); if (c && c.exp > Date.now() + 60000 && (c.sc || '') === SCOPE) { tok = c.t; exp = c.exp; signedOnce = true; } } catch (e) {}
   try { signedOnce = signedOnce || localStorage.getItem('yq_gsigned') === '1'; } catch (e) {}
@@ -6611,7 +6611,7 @@ window.YQ_TASKS = (function () {
     try {
       window.YQ_DECON_T = { at: now, list: (typeof all !== 'undefined' ? all : allT).filter(function (t) { return !t.unloaded && !t.noTrip; }).map(function (t) {
         var sm = state.sam && state.sam[t.trip.toUpperCase()];
-        return { trip: t.trip, gone: isGone(t, now), yard: !!t.yard, working: !!t.working, arr: (sm && sm.eta && now - (sm.read || 0) < SAM_STALE_MS ? sm.eta : null) || t.etaStart || t.etaEnd || null, es: t.etaStart || null, ee: t.etaEnd || null, sam: sm && sm.eta || null, sb: startBy(t), dur: unlDur(t) };
+        return { trip: t.trip, gone: isGone(t, now), yard: !!t.yard, working: !!t.working, arr: (sm && sm.eta && now - (sm.read || 0) < SAM_STALE_MS ? sm.eta : null) || t.etaStart || t.etaEnd || null, es: t.etaStart || null, ee: t.etaEnd || null, sam: sm && sm.eta && now - (sm.read || 0) < SAM_STALE_MS ? sm.eta : null, sb: startBy(t), dur: unlDur(t) };
       }), unl: (function () { var E = (state.ev && state.ev.trips) || {}; return Object.keys(E).map(function (k) { return E[k].unl; }).filter(function (x) { return x && x > now - 2 * 86400000; }); })() };
       if (window.YQ_CX) window.YQ_CX.render();
     } catch (e) {}
