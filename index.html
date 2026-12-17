@@ -4775,7 +4775,8 @@ window.YQ_TASKS = (function () {
     var sam = state.sam[t.trip.toUpperCase()], samTxt = '', samCls = 'samsub';
     if (sam && sam.eta && !t.yard) {
       var age = now - (sam.read || 0);
-      samTxt = (sam.manual ? yqT('Вручну: ') : yqT('Samsara без пауз: ')) + fmtTime(sam.eta) + ' · ' + (age < 60000 ? yqT('щойно') : rel(age) + yqT(' тому'));
+      samTxt = (sam.manual ? yqT('Вручну: ') : sam.hos ? yqT('Samsara з паузами HOS: ') : yqT('Samsara без пауз: ')) + fmtTime(sam.eta) + ' · ' + (age < 60000 ? yqT('щойно') : rel(age) + yqT(' тому'))
+        + (sam.truck ? ' · ' + sam.truck + (sam.driver ? ' ' + sam.driver : '') : '') + (sam.miles ? ' · ' + sam.miles + ' mi' : '') + (sam.note && sam.note !== 'без пауз' ? ' · ' + sam.note : '') + (sam.flag ? ' · ⚠ ' + sam.flag : '');
       if (age > SAM_STALE_MS) { samCls = 'samsub stale'; samTxt += yqT(' (застаріло)'); }
     }
     /* when the page saw the status change (the board keeps no times): start of unloading, arrival on the yard */
@@ -7239,7 +7240,22 @@ window.YQ_TASKS = (function () {
   render();
   /* Samsara ETAs: a live subscription plus a direct read on every board refresh, so a view that got a stale cached copy catches up. */
   var samDb = null;
+  /* GitHub build: ETAs come from the Yard Tasks Apps Script (Samsara.gs) (it keeps the Samsara key; the page only sends the viewer's Google token) */
+  var SAM_API = window.YQ_GH ? 'https://script.google.com/macros/s/AKfycbzBIJtmURkUVRyiP62YU251kXdFxC7huavlulKZIwslBKiE6wI-TKGamm8xFSjAV9P7/exec' : ''; /* the Yard Tasks Apps Script, action 'eta' */
+  var samBusy = false;
+  function pullSamApi() {
+    if (!SAM_API || SAM_API.indexOf('PASTE_') === 0 || samBusy) return;
+    var tk = window.YQ_GH_TOK && YQ_GH_TOK(); if (!tk) return;
+    samBusy = true;
+    fetch(SAM_API, { method: 'POST', body: JSON.stringify({ action: 'eta', token: tk, loc: YQ_LOC.id }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.map) { state.sam = j.map; render(); } })
+      .catch(function () {})
+      .then(function () { samBusy = false; });
+  }
+  if (SAM_API) { setInterval(function () { if (!document.hidden) pullSamApi(); }, 5 * 60000); setTimeout(pullSamApi, 4000); }
   function pullSam() {
+    if (SAM_API) { pullSamApi(); return; }
     if (!samDb) return;
     samDb.doc(YQ_LOC.db + '/samsara').get().then(function (s) { if (s.exists) { state.sam = s.data().map || {}; render(); } }).catch(function () {});
   }
@@ -7247,7 +7263,7 @@ window.YQ_TASKS = (function () {
     if (!db) return;
     samDb = db; pullSam();
     db.doc(YQ_LOC.db + '/events').onSnapshot(function (s) { if (s.exists) { state.ev = s.data(); render(); } }, function () {});
-    db.doc(YQ_LOC.db + '/samsara').onSnapshot(function (s) { state.sam = (s.exists && s.data().map) || {}; render(); }, function () {});
+    if (!SAM_API) db.doc(YQ_LOC.db + '/samsara').onSnapshot(function (s) { state.sam = (s.exists && s.data().map) || {}; render(); }, function () {});
     db.doc(YQ_LOC.db + '/shifts').onSnapshot(function (s) { /* a plain copy: what the db hands over may be read-only */ try { state.shifts = JSON.parse(JSON.stringify((s.exists && s.data().map) || {})); } catch (e) { state.shifts = {}; } render(); }, function () {});
     state.db = db;
     db.collection(YQ_LOC.docks).onSnapshot(function (q) {
