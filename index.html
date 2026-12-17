@@ -4682,7 +4682,8 @@ window.YQ_TASKS = (function () {
     function target(r) {
       var vw = window.innerWidth, vh = window.innerHeight;
       var w = Math.min(vw - 2 * M, Math.max(r.width, Math.min(r.width * 2 + 12, 980)));
-      var x = r.left; if (x + w > vw - M) x = Math.max(M, r.right - w); if (x < M) x = M;
+      /* centred on the tile, pushed back inside the screen at the edges (left column grows right, right one grows left) */
+      var x = r.left + r.width / 2 - w / 2; if (x + w > vw - M) x = vw - M - w; if (x < M) x = M;
       var li = cur.li; li.style.transition = 'none'; setBox(li, x, 0, w, 'auto');
       var h = li.scrollHeight;
       var y = Math.max(M, r.top); if (y + h > vh - M) y = Math.max(M, vh - M - h);
@@ -4741,6 +4742,7 @@ window.YQ_TASKS = (function () {
         setTimeout(fin, 600);
       },
       reset: function () {
+        if (typeof closeMsgPop === 'function') closeMsgPop();
         if (closing) finishClose(closing);
         if (cur) { keepScroll = cur.li.scrollTop; cur.li.remove(); cur.ph.remove(); cur = null; }
         setTimeout(function () { if (!cur && !pending && bd) { lock(false); lastKey = ''; } }, 0);
@@ -5568,11 +5570,19 @@ window.YQ_TASKS = (function () {
   }
 
   function goTo(t) {
-    state.tab = 'unload'; state.day = 'all'; state.term = 'all';
-    openTrips[t.trip.toUpperCase()] = true;
+    var k = t.trip.toUpperCase();
+    /* every filter off, only the target stays open (the current one closes, the target floats in after the scroll) */
+    state.tab = 'unload'; state.day = 'all'; state.term = 'all'; state.df = 'all';
+    Object.keys(openTrips).forEach(function (x) { openTrips[x] = false; });
+    openTrips[k] = true;
     render();
-    var li = document.getElementById('tr-' + t.trip.toUpperCase());
-    if (li) { li.scrollIntoView({ behavior: 'smooth', block: 'start' }); li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); }
+    document.documentElement.classList.remove('yqf-lock');
+    var li = document.getElementById('tr-' + k);
+    if (li) { li.scrollIntoView({ behavior: 'smooth', block: 'center' }); li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); return; }
+    /* not in the queue (already unloaded): show it through the search, with every load and where it went */
+    openTrips[k] = false;
+    var sb = $('sbSearch'); if (sb) sb.classList.add('open');
+    var q = $('q'); if (q) { q.value = t.trip; q.dispatchEvent(new Event('input')); q.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
 
   /* Find a load (G-number) or a trailer: every trailer that holds the load, with pallets and state. */
