@@ -1564,6 +1564,7 @@ body:not(.cx) #tlBox { display: none !important; }
 .cx-lgb.lv-idle { background: transparent; outline: 1px dashed var(--muted); outline-offset: -1px; box-shadow: none; }
 .cx-sbt { position: absolute; width: 2px; height: 17px; border-radius: 1px; background: var(--ok); }
 .cx-sbt.lv-warn { background: var(--warn); } .cx-sbt.lv-hot { background: var(--hot); } .cx-sbt.lv-idle { display: none; }
+.cx-samlnk { position: absolute; height: 0; border-top: 1.5px dotted color-mix(in srgb, var(--accent) 75%, transparent); pointer-events: none; }
 .cx-sam { position: absolute; width: 6px; height: 6px; margin-left: -3px; z-index: 2; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
 /* ── consolidation mode: the deconsolidation views step aside ── */
 body.cx .stickybar, body.cx #viewUnload, body.cx #viewShip, body.cx #viewCheck, body.cx #viewDone, body.cx #trucks, body.cx #bell { display: none !important; }
@@ -8414,8 +8415,11 @@ window.YQ_TASKS = (function () {
       var t = x.t, a = pc(x.a), b = pc(x.e), r = 0, lab = t.trip;
       /* the row is kept free up to the trailer's own «почати до» tick, so nobody else's bar lands between them */
       var sbx = t.sb == null ? null : t.sb > until ? 100 : pc(t.sb), lft = Math.min(a, sbx == null ? a : sbx);
+      /* the Samsara dot belongs to the row too: no other trailer's bar may sit between a bar and its dot */
+      var smx = t.sam && t.sam >= t0 && t.sam <= until ? pc(t.sam) : null;
+      if (smx != null) lft = Math.min(lft, smx - 0.5);
       if (DSORT === 'prio') { r = ix; rows[r] = 1; }
-      else { while (rows[r] !== undefined && rows[r] > lft - 0.3) r++; rows[r] = Math.max(b, a + lab.length * 0.68, sbx == null ? 0 : sbx) + 1; }
+      else { while (rows[r] !== undefined && rows[r] > lft - 0.3) r++; rows[r] = Math.max(b, a + lab.length * 0.68, sbx == null ? 0 : sbx, smx == null ? 0 : smx + 0.5) + 1; }
       var arr = Math.min(x.e, t.sam || x.e), lv = t.sb == null ? 'idle' : arr > t.sb ? 'hot' : t.sb - arr < H2 ? 'warn' : 'ok';
       var m = el('button', 'cx-mk lv-' + lv + ' ' + tc(String(t.trip).split('-')[0])); m.type = 'button';
       m.style.left = a + '%'; m.style.width = Math.max(1.5, b - a) + '%'; m.style.top = (r * 18) + 'px';
@@ -8426,6 +8430,8 @@ window.YQ_TASKS = (function () {
       /* a dotted line from the bar to its tick: whose tick it is and how much time is left */
       if (sbx != null && (sbx > b + 0.4 || sbx < a - 0.4)) { var cn = el('i', 'cx-lnk lv-' + lv), c0 = sbx > b ? b : sbx, c1 = sbx > b ? sbx : a; cn.style.left = c0 + '%'; cn.style.width = (c1 - c0) + '%'; cn.style.top = (r * 18 + 7) + 'px'; area.appendChild(cn); }
       if (t.sb != null && t.sb >= t0 && t.sb <= until) { var sb = el('i', 'cx-sbt lv-' + lv); sb.style.left = pc(t.sb) + '%'; sb.style.top = (r * 18 - 1) + 'px'; area.appendChild(sb); }
+      /* a thin accent dotted line from the bar to its Samsara dot when the dot is away from the bar */
+      if (smx != null && (smx > b + 0.4 || smx < a - 0.4)) { var sl = el('i', 'cx-samlnk'), q0 = smx > b ? b : smx, q1 = smx > b ? smx : a; sl.style.left = q0 + '%'; sl.style.width = (q1 - q0) + '%'; sl.style.top = (r * 18 + 7) + 'px'; area.appendChild(sl); }
       if (t.sam && t.sam >= t0 && t.sam <= until) { var dt = el('i', 'cx-sam'); dt.style.left = pc(t.sam) + '%'; dt.style.top = (r * 18 + 4.5) + 'px'; dt.title = t.trip + ' · Samsara ' + hhmm(new Date(t.sam)); area.appendChild(dt); }
     });
     area.style.height = Math.max(1, rows.length) * 18 + 4 + 'px';
