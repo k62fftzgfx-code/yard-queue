@@ -520,11 +520,11 @@ button.sum:hover { filter: brightness(1.05); background: color-mix(in srgb, var(
 #refresh:hover { background: color-mix(in srgb, var(--accent) 34%, transparent); }
 .btn.sm, .btn.sm.icon { border-radius: 999px; }
 
-/* --- wide screens: the page grows and trailer lists go into two columns (read in rows: 1|2, 3|4).
+/* --- wide screens: the page grows and trailer lists go into the same grid as consolidation (~3 a row, read in rows).
        An opened trailer stays in its column (load cards go two per row), so the order is never broken. Narrow screens keep one column. --- */
 @media (min-width: 1400px) {
   .wrap { max-width: 1400px; }
-  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); align-items: start; gap: 12px; }
   .list > li.empty { grid-column: 1 / -1; }
   /* tiles in one row get the same height, the ETA / delivery boxes sit at the bottom of each */
   .list { align-items: stretch; }
