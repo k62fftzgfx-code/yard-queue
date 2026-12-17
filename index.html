@@ -2025,8 +2025,8 @@ h2.df-line::before { flex: 0 0 18px; }
 html.yqf-lock { overflow: hidden; }
 .yqf-bd { position: fixed; inset: 0; z-index: 80; background: rgba(3, 9, 13, .46); -webkit-backdrop-filter: blur(3px) saturate(.9); backdrop-filter: blur(3px) saturate(.9); opacity: 0; pointer-events: none; transition: opacity .28s ease; }
 .yqf-bd.on { opacity: 1; pointer-events: auto; }
-.list.yqf-layer { position: fixed !important; inset: 0; z-index: 81; display: block !important; margin: 0; padding: 0; pointer-events: none; }
-.list.yqf-layer > li.row { position: absolute; pointer-events: auto; overflow-y: auto; overscroll-behavior: contain; margin: 0;
+.list.yqf-layer { position: absolute !important; left: 0; top: 0; width: 0; height: 0; z-index: 81; display: block !important; margin: 0; padding: 0; pointer-events: none; overflow: visible; }
+.list.yqf-layer > li.row { position: absolute; pointer-events: auto; overflow: hidden; margin: 0;
   background: linear-gradient(var(--surface), var(--surface)), var(--bg) !important;
   box-shadow: 0 30px 70px -24px rgba(0,0,0,.75), 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent) !important;
   /* «пружина»: grows from its place with a light bounce at the end */
@@ -4694,28 +4694,34 @@ window.YQ_TASKS = (function () {
       window.addEventListener('resize', function () { if (cur) place(false); });
     }
     function closeCur() { if (!cur) return; openTrips[cur.key] = false; cur.li._yqSetOpen(false, 'user'); }
-    function lock(on) { document.documentElement.classList.toggle('yqf-lock', on); bd.classList.toggle('on', on); }
+    /* the page keeps scrolling: the opened tile lives in the page (not in a fixed box), only the backdrop is fixed */
+    function lock(on) { bd.classList.toggle('on', on); }
     function setBox(li, x, y, w, h) { li.style.left = x + 'px'; li.style.top = y + 'px'; li.style.width = w + 'px'; li.style.height = h === 'auto' ? 'auto' : h + 'px'; }
     function target(r) {
-      var vw = window.innerWidth, vh = window.innerHeight;
-      var w = Math.min(vw - 2 * M, Math.max(r.width, Math.min(r.width * 2 + 12, 980)));
+      var vw = document.documentElement.clientWidth, sx = window.scrollX, sy = window.scrollY;
+      /* wide enough for three loads in a row on a big screen (about 3/4 of the page), two on a laptop */
+      var w = Math.min(vw - 2 * M, Math.max(r.width * 2 + 12, Math.min(Math.round(vw * 0.74), 1240)));
       /* a tile on the left keeps its left edge and grows right, one on the right keeps its right edge and grows left,
          one in the middle grows both ways from its centre */
       var c = r.left + r.width / 2;
       var x = c < vw / 3 ? r.left : c > vw * 2 / 3 ? r.right - w : c - w / 2;
       if (x + w > vw - M) x = vw - M - w; if (x < M) x = M;
-      var li = cur.li; li.style.transition = 'none'; setBox(li, x, 0, w, 'auto');
-      var h = li.scrollHeight;
-      var y = Math.max(M, r.top); if (y + h > vh - M) y = Math.max(M, vh - M - h);
-      return { x: x, y: y, w: w, h: Math.min(h, vh - M - y) };
+      var li = cur.li; li.style.transition = 'none'; setBox(li, x + sx, 0, w, 'auto');
+      var h = li.offsetHeight;
+      /* full height, from where the tile stands (or the top of the screen if the tile is scrolled above it) */
+      var y = Math.max(r.top, M) + sy;
+      return { x: x + sx, y: y, w: w, h: h };
     }
     function place(anim) {
-      var li = cur.li, r = cur.ph.getBoundingClientRect(), g = target(r);
-      if (!anim || reduce) { setBox(li, g.x, g.y, g.w, g.h); li.offsetWidth; li.style.transition = ''; li.classList.remove('yqf-start'); return; }
-      setBox(li, r.left, r.top, r.width, r.height); li.classList.add('yqf-start');
+      var li = cur.li, r = cur.ph.getBoundingClientRect(), g = target(r), sx = window.scrollX, sy = window.scrollY;
+      if (!anim || reduce) { setBox(li, g.x, g.y, g.w, 'auto'); li.offsetWidth; li.style.transition = ''; li.classList.remove('yqf-start'); return; }
+      setBox(li, r.left + sx, r.top + sy, r.width, r.height); li.classList.add('yqf-start');
       void li.offsetWidth;
       li.style.transition = '';
       requestAnimationFrame(function () { setBox(li, g.x, g.y, g.w, g.h); li.classList.remove('yqf-start'); });
+      /* once grown, the height follows the content again (new assignment, opened note…) */
+      var me = cur;
+      setTimeout(function () { if (cur === me) li.style.height = 'auto'; }, 560);
     }
     function finishClose(c) {
       if (closing === c) closing = null;
@@ -4755,8 +4761,9 @@ window.YQ_TASKS = (function () {
         var r = c.ph.getBoundingClientRect();
         if (!anim || reduce || !c.ph.parentNode) { finishClose(c); return; }
         closing = c;
-        c.li.scrollTop = 0; c.li.classList.add('yqf-start', 'yqf-out');
-        setBox(c.li, r.left, r.top, r.width, r.height);
+        c.li.style.transition = 'none'; c.li.style.height = c.li.offsetHeight + 'px'; void c.li.offsetWidth; c.li.style.transition = '';
+        c.li.classList.add('yqf-start', 'yqf-out');
+        requestAnimationFrame(function () { setBox(c.li, r.left + window.scrollX, r.top + window.scrollY, r.width, r.height); });
         var done = false, fin = function () { if (done) return; done = true; finishClose(c); };
         c.li.addEventListener('transitionend', function te(e) { if (e.target === c.li && e.propertyName === 'height') { c.li.removeEventListener('transitionend', te); fin(); } });
         setTimeout(fin, 600);
