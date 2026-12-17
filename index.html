@@ -4682,8 +4682,11 @@ window.YQ_TASKS = (function () {
     function target(r) {
       var vw = window.innerWidth, vh = window.innerHeight;
       var w = Math.min(vw - 2 * M, Math.max(r.width, Math.min(r.width * 2 + 12, 980)));
-      /* centred on the tile, pushed back inside the screen at the edges (left column grows right, right one grows left) */
-      var x = r.left + r.width / 2 - w / 2; if (x + w > vw - M) x = vw - M - w; if (x < M) x = M;
+      /* a tile on the left keeps its left edge and grows right, one on the right keeps its right edge and grows left,
+         one in the middle grows both ways from its centre */
+      var c = r.left + r.width / 2;
+      var x = c < vw / 3 ? r.left : c > vw * 2 / 3 ? r.right - w : c - w / 2;
+      if (x + w > vw - M) x = vw - M - w; if (x < M) x = M;
       var li = cur.li; li.style.transition = 'none'; setBox(li, x, 0, w, 'auto');
       var h = li.scrollHeight;
       var y = Math.max(M, r.top); if (y + h > vh - M) y = Math.max(M, vh - M - h);
