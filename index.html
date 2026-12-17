@@ -106,9 +106,8 @@ h2 { font: 600 13px/1 var(--font-body); letter-spacing: .08em; text-transform: u
 .tile { background: var(--surface-2); border-radius: 6px; padding: 8px 12px; display: flex; flex-direction: column; gap: 1px; }
 .tile b { font-size: 16px; }
 .tile small, .card small { color: var(--muted); font-size: 12px; }
-.tile .samsub { color: #a37800; font-weight: 600; }
-:root[data-theme="dark"] .tile .samsub { color: #ffd23f; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tile .samsub { color: #ffd23f; } }
+.tile .samsub { color: var(--muted); font-weight: 400; }
+.tile .samrest { color: var(--warn); font-weight: 400; }
 .tk { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .listhd { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
 .listhd b { color: var(--fg); font-size: 15px; }
@@ -4771,13 +4770,16 @@ window.YQ_TASKS = (function () {
     body.appendChild(one);
     if (t.hot) due.classList.add('hotd');
     var tiles = el('div', 'tiles');
-    var tile = function (k, v, sub1, sub2, cls) { var w = el('div', 'tile'); var l1 = el('div', 'tl1'); l1.appendChild(el('span', 'tk', k)); l1.appendChild(el('b', null, v)); w.appendChild(l1); if (sub1) w.appendChild(el('small', null, sub1)); if (sub2) w.appendChild(el('small', cls || null, sub2)); tiles.appendChild(w); };
-    var sam = state.sam[t.trip.toUpperCase()], samTxt = '', samCls = 'samsub';
+    var tile = function (k, v, sub1, sub2, cls, sub3, tip) { var w = el('div', 'tile'); var l1 = el('div', 'tl1'); l1.appendChild(el('span', 'tk', k)); l1.appendChild(el('b', null, v)); w.appendChild(l1); if (sub1) w.appendChild(el('small', null, sub1)); if (sub2) { var s2 = el('small', cls || null, sub2); if (tip) s2.title = tip; w.appendChild(s2); } if (sub3) w.appendChild(el('small', 'samrest', sub3)); tiles.appendChild(w); };
+    /* Samsara: one quiet line «Samsara 4104 · Пт 3:12 AM · 282 mi»; a second line only for a long rest that explains a late arrival; driver in the tooltip */
+    var sam = state.sam[t.trip.toUpperCase()], samTxt = '', samCls = 'samsub', samRest = '', samTip = '';
     if (sam && sam.eta && !t.yard) {
       var age = now - (sam.read || 0);
-      samTxt = (sam.manual ? yqT('Вручну: ') : sam.hos ? yqT('Samsara з паузами HOS: ') : yqT('Samsara без пауз: ')) + fmtTime(sam.eta) + ' · ' + (age < 60000 ? yqT('щойно') : rel(age) + yqT(' тому'))
-        + (sam.truck ? ' · ' + sam.truck + (sam.driver ? ' ' + sam.driver : '') : '') + (sam.miles ? ' · ' + sam.miles + ' mi' : '') + (sam.note && sam.note !== 'без пауз' ? ' · ' + sam.note : '') + (sam.flag ? ' · ⚠ ' + sam.flag : '');
-      if (age > SAM_STALE_MS) { samCls = 'samsub stale'; samTxt += yqT(' (застаріло)'); }
+      samTxt = (sam.manual ? yqT('Вручну') : 'Samsara' + (sam.truck ? ' ' + sam.truck : '')) + ' · ' + fmtTime(sam.eta) + (sam.miles ? ' · ' + sam.miles + ' mi' : '') + (sam.flag ? ' · ⚠' : '');
+      var longR = String(sam.note || '').split(/,\s*/).filter(function (p) { return /відпочинок|рестарт/.test(p); });
+      if (longR.length) { var cnt = {}; longR.forEach(function (p) { cnt[p] = (cnt[p] || 0) + 1; }); samRest = Object.keys(cnt).map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1) + (cnt[p] > 1 ? ' ×' + cnt[p] : ''); }).join(' · '); }
+      samTip = [sam.driver, sam.where, sam.note && sam.note !== 'без пауз' ? sam.note : '', sam.flag ? '⚠ ' + sam.flag : '', age < 60000 ? yqT('оновлено щойно') : yqT('оновлено ') + rel(age) + yqT(' тому')].filter(Boolean).join(' · ');
+      if (age > SAM_STALE_MS) { samCls = 'samsub stale'; samTxt += yqT(' · застаріло'); samRest = ''; }
     }
     /* when the page saw the status change (the board keeps no times): start of unloading, arrival on the yard */
     var evR = state.ev && state.ev.trips && state.ev.trips[t.trip.toUpperCase()];
@@ -4788,9 +4790,9 @@ window.YQ_TASKS = (function () {
       tile(yqT('Стан'), yqT('Розвантажується'), offTx, t.eta && !/^YARD$/i.test(t.eta) ? yqT('ETA було: ') + fmtEta(t) : '', 'tsub2');
     }
     else if (t.yard) tile(yqT('Стан'), yqT('На ярді'), evR && evR.yard ? (evR.yardFrom && evR.yard - evR.yardFrom > 20 * 60000 ? yqT('приїхав ') : yqT('на ярді з ')) + evTime(evR.yard, evR.yardFrom) : '');
-    else if (/^PN$/i.test(t.eta || '')) tile(yqT('ETA прибуття'), 'PN', yqT('контейнер ще на колії'), samTxt, samCls);
-    else if (t.eta) tile(yqT('ETA прибуття'), fmtEta(t), t.etaEnd ? '' : yqT('як на борді'), samTxt, samCls);
-    else tile(yqT('ETA прибуття'), yqT('не вказано'), '', samTxt, samCls);
+    else if (/^PN$/i.test(t.eta || '')) tile(yqT('ETA прибуття'), 'PN', yqT('контейнер ще на колії'), samTxt, samCls, samRest, samTip);
+    else if (t.eta) tile(yqT('ETA прибуття'), fmtEta(t), t.etaEnd ? '' : yqT('як на борді'), samTxt, samCls, samRest, samTip);
+    else tile(yqT('ETA прибуття'), yqT('не вказано'), '', samTxt, samCls, samRest, samTip);
     if (t.ready !== null) {
       var why = [];
       if (t.basis === 'ready') why.push('Must be ready ' + fmtTime(t.ready));
@@ -6608,7 +6610,7 @@ window.YQ_TASKS = (function () {
     try {
       window.YQ_DECON_T = { at: now, list: (typeof all !== 'undefined' ? all : allT).filter(function (t) { return !t.unloaded && !t.noTrip; }).map(function (t) {
         var sm = state.sam && state.sam[t.trip.toUpperCase()];
-        return { trip: t.trip, gone: isGone(t, now), yard: !!t.yard, working: !!t.working, arr: t.etaStart || t.etaEnd || null, es: t.etaStart || null, ee: t.etaEnd || null, sam: sm && sm.eta || null, sb: startBy(t), dur: unlDur(t) };
+        return { trip: t.trip, gone: isGone(t, now), yard: !!t.yard, working: !!t.working, arr: (sm && sm.eta && now - (sm.read || 0) < SAM_STALE_MS ? sm.eta : null) || t.etaStart || t.etaEnd || null, es: t.etaStart || null, ee: t.etaEnd || null, sam: sm && sm.eta || null, sb: startBy(t), dur: unlDur(t) };
       }), unl: (function () { var E = (state.ev && state.ev.trips) || {}; return Object.keys(E).map(function (k) { return E[k].unl; }).filter(function (x) { return x && x > now - 2 * 86400000; }); })() };
       if (window.YQ_CX) window.YQ_CX.render();
     } catch (e) {}
@@ -8424,7 +8426,7 @@ window.YQ_TASKS = (function () {
       /* a dotted line from the bar to its tick: whose tick it is and how much time is left */
       if (sbx != null && (sbx > b + 0.4 || sbx < a - 0.4)) { var cn = el('i', 'cx-lnk lv-' + lv), c0 = sbx > b ? b : sbx, c1 = sbx > b ? sbx : a; cn.style.left = c0 + '%'; cn.style.width = (c1 - c0) + '%'; cn.style.top = (r * 18 + 7) + 'px'; area.appendChild(cn); }
       if (t.sb != null && t.sb >= t0 && t.sb <= until) { var sb = el('i', 'cx-sbt lv-' + lv); sb.style.left = pc(t.sb) + '%'; sb.style.top = (r * 18 - 1) + 'px'; area.appendChild(sb); }
-      if (t.sam && t.sam >= t0 && t.sam <= until) { var dt = el('i', 'cx-sam'); dt.style.left = pc(t.sam) + '%'; dt.style.top = (r * 18 + 12) + 'px'; area.appendChild(dt); }
+      if (t.sam && t.sam >= t0 && t.sam <= until) { var dt = el('i', 'cx-sam'); dt.style.left = pc(t.sam) + '%'; dt.style.top = (r * 18 + 4.5) + 'px'; dt.title = t.trip + ' · Samsara ' + hhmm(new Date(t.sam)); area.appendChild(dt); }
     });
     area.style.height = Math.max(1, rows.length) * 18 + 4 + 'px';
     var nl = el('div', 'cx-now'); nl.style.left = pc(now.getTime()) + '%'; area.appendChild(nl);
