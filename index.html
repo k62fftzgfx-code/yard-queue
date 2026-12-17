@@ -8047,11 +8047,37 @@ window.YQ_TASKS = (function () {
       var sugD = tot >= nD.n + nC.n ? nD.n : (nD.n + nC.n ? Math.round(tot * nD.n / (nD.n + nC.n)) : 0);
       if (sugD >= tot && (nC.n > 0 || leftC.length)) sugD = Math.max(0, Math.min(sugD, tot - 1));
       var dP = cr.decon || sugD, cP = Math.max(0, tot - dP), cap = cP * perP;
+      /* day shift: beyond what it must start, it takes the trailers it can still finish by its end with the people
+         not needed on loading — ETA = start of the window, earliest deadline first; a range: 2 h/trailer best, 3 h worst */
+      var dAhead = [], dRange = null;
+      if (!loadsAhead && e0 > s0) {
+        var pplA = Math.max(dP, tot - nC.n);
+        var cand = leftD.filter(function (t) { return t.av <= cut; }).sort(function (a, b) { return (a.sb - b.sb) || (a.av - b.av); });
+        var fit = function (perTrl) {
+          if (pplA < 1) return [];
+          var free = [], got = [], j, k;
+          for (k = 0; k < pplA; k++) free.push(s0);
+          var put = function (t, must) {
+            for (j = 0, k = 1; k < free.length; k++) if (free[k] < free[j]) j = k;
+            var st = Math.max(free[j], t.av, s0), en = st + perTrl * kD * HOUR;
+            if (must || en <= e0) { free[j] = en; return true; }
+            return false;
+          };
+          dOwn.slice().sort(function (a, b) { return a.av - b.av; }).forEach(function (t) { put(t, true); });
+          cand.forEach(function (t) { if (put(t, false)) got.push(t); });
+          return got;
+        };
+        var best = fit(2), worst = fit(3);
+        dAhead = worst;
+        if (best.length) dRange = { lo: dOwn.length + worst.length, hi: dOwn.length + best.length };
+        leftD = leftD.filter(function (t) { return dAhead.indexOf(t) < 0; });
+        dH += dAhead.reduce(function (a, t) { return a + t.dur * kD; }, 0);
+      }
       var its = function (l) { return l.map(function (t) { return t.it; }); };
       out.push({ sh: sh, es: es, total: tot, totalAuto: cr.auto, dP: dP, dSet: !!cr.decon, cP: cP, sugD: sugD, dCap: dP * perP, dShort: Math.max(0, dH - dP * perP),
         needD: nD.n, peakD: nD.peak, needC: nC.n, peakC: nC.peak, needM: nM.n,
         cap: cap, need: mH, short: Math.max(0, mH - cap),
-        deconH: dH, deconN: dOwn.length, consH: cH, consN: mine.length,
+        deconH: dH, deconN: dOwn.length + dAhead.length, dRange: dRange, deconAhead: dAhead.map(function (t) { return t.trip; }), consH: cH, consN: mine.length,
         cons: its(mine).sort(function (a, b) { return dlKey(a) - dlKey(b); }), take: its(ahead), leave: [], canLeave: [], _ahead: ahead, _mand: mand, _s0: s0, _perP: perP, _kC: kC,
         paceD: pD, paceC: pC, gapAfter: gap,
         late: mine.filter(function (t) { return t.av > cut; }).length, lateArr: lateArr });
@@ -8474,7 +8500,7 @@ window.YQ_TASKS = (function () {
     if (ov) { var oldP = ov.querySelector('.pl-box'); if (oldP) oldP.remove(); }
     if (slot) { slot.textContent = ''; if (PLAN.length) slot.appendChild(signals(PLAN, now)); }
     if (!document.body.classList.contains('cx')) {
-      var tlb = document.getElementById('tlBox'), oldD = document.getElementById('cxDtl'), dt = deconTimeline(now, (function () { var m = {}; PLAN.forEach(function (P) { m[P.sh.s.getTime()] = { main: P.deconN ? plW(P.deconN, T('трейлер'), T('трейлери'), T('трейлерів')) : T('нічого') }; }); return m; })());
+      var tlb = document.getElementById('tlBox'), oldD = document.getElementById('cxDtl'), dt = deconTimeline(now, (function () { var m = {}; PLAN.forEach(function (P) { m[P.sh.s.getTime()] = { main: P.dRange && P.dRange.hi > P.dRange.lo ? P.dRange.lo + '–' + plW(P.dRange.hi, T('трейлер'), T('трейлери'), T('трейлерів')) : P.deconN ? plW(P.deconN, T('трейлер'), T('трейлери'), T('трейлерів')) : (P.dRange ? plW(P.dRange.hi, T('трейлер'), T('трейлери'), T('трейлерів')) : T('нічого')) }; }); return m; })());
       if (oldD) oldD.remove();
       if (dt && tlb && tlb.parentNode) { dt.id = 'cxDtl'; tlb.parentNode.insertBefore(dt, tlb); }
     }
