@@ -2103,6 +2103,34 @@ html.yqf-lock { overflow: hidden; }
   .cx-dtl > .cx-dtlh .cx-chip { border-radius: 8px; padding: 4px 8px; font-size: 11.5px; text-align: left; white-space: nowrap; }
   .cx-dtl > .cx-dtlh .cx-seg { padding: 2px; }
 }
+
+/* timeline side panel in the style of the dashboard's side menu: one rounded column the height of the scale */
+@media (min-width: 900px) {
+  .cx-dtl { grid-template-columns: 76px minmax(0, 1fr) !important; column-gap: 10px !important; align-items: stretch !important; }
+  .cx-dtl > .cx-dtlh { align-self: stretch; justify-content: flex-start; align-items: center !important; gap: 6px !important; padding: 12px 6px !important;
+    border-radius: 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface)); border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent);
+    box-shadow: 0 10px 30px -18px rgba(0,0,0,.7), inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent); }
+  .cx-dtl > .cx-dtlh b { font-size: 10px !important; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-align: center; margin-bottom: 4px; }
+  .cx-dtl > .cx-dtlh .cx-seg { background: none !important; border: 0 !important; padding: 0 !important; gap: 4px !important; width: 100%; align-items: stretch; }
+  .cx-dtl > .cx-dtlh .cx-seg + .cx-seg { border-top: 1px solid color-mix(in srgb, var(--fg) 10%, transparent) !important; padding-top: 8px !important; margin-top: 4px; }
+  .cx-dtl > .cx-dtlh .cx-chip { text-align: center !important; padding: 8px 2px !important; font-size: 11.5px !important; font-weight: 600; border-radius: 12px !important; color: var(--muted); }
+  .cx-dtl > .cx-dtlh .cx-chip.on { color: var(--fg); }
+  .cx-dtl > .cx-dtlh .cx-pill { border-radius: 12px !important; background: color-mix(in srgb, var(--accent) 30%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 6px 16px -8px color-mix(in srgb, var(--accent) 60%, transparent); }
+}
+
+/* ── trailer filters inside the top bar (one line on a wide screen, a second thin line on a laptop) ── */
+.stickybar > .filterrow { flex-wrap: wrap !important; row-gap: 4px !important; min-width: 0; }
+.stickybar #dfRow { flex: 0 1 auto; display: flex; gap: 16px !important; border: 0 !important; padding: 0 14px 0 12px !important; margin: 0 !important; border-left: 1px solid var(--line) !important; overflow: visible; }
+.stickybar #dfRow[hidden] { display: none; }
+.stickybar .dft { font-size: 12.5px !important; padding: 6px 0 !important; }
+.stickybar .dft.on::after { bottom: 0 !important; }
+.stickybar .dfb { top: -3px; right: -13px; min-width: 14px; height: 14px; font-size: 9.5px; line-height: 14px; padding: 0 3px; }
+#workBox, #queueBox, #fBox { scroll-margin-top: 72px; }
+@media (max-width: 1399px) {
+  .stickybar #dfRow { gap: 12px !important; padding: 0 12px 0 10px !important; }
+  .stickybar .dft { font-size: 12px !important; }
+  .stickybar #days .chip { padding: 0 8px; }
+  .stickybar > .tabsrow > .sbsearch, .stickybar > .tabsrow > .sbsearch.open { width: 190px !important; }
 }
 </style>
 </head>
@@ -6850,7 +6878,7 @@ window.YQ_TASKS = (function () {
     var setH = function (id, n) { var h = $(id); if (h) h.textContent = h.getAttribute('data-base') + (n ? ' · ' + n : ''); };
     setH('hWork', working.length); setH('qtitle', queue.length); setH('hIncoming', incoming.length); setH('hLate', late.length); setH('hPn', pn.length); setH('hNoEta', noEta.length);
     var jump = function (fn) { return function () { fn(); }; };
-    var setDf = function (k) { state.df = k; try { localStorage.setItem('yq_dfilter', k); } catch (e) {} render(); var r0 = $('dfRow'); if (r0) r0.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    var setDf = function (k) { state.df = k; try { localStorage.setItem('yq_dfilter', k); } catch (e) {} render(); var r0 = k === 'all' ? ($('workBox').hidden ? $('queueBox') : $('workBox')) : $('fBox'); if (r0) r0.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     var toEl = function (id) { return jump(function () { var e2 = $(id); if (e2) e2.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); };
     [[lateQ, yqT('на ярді вже запізнюємось'), 'hot', toEl('queue')], [hotQ, yqT('HOT / ASAP на ярді'), 'hot', toEl('queue')], [late.length, yqT('ETA минув, не на ярді'), 'hot', jump(function () { setDf('prob'); })],
      [noEta.length, yqT('без Unit ETA'), 'warn', jump(function () { setDf('prob'); })], [shortN, yqT('з нестачею палет'), 'warn', jump(function () { state.tab = 'check'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); })]]
@@ -6865,7 +6893,7 @@ window.YQ_TASKS = (function () {
         c.addEventListener('click', x[3]); st.appendChild(c);
       });
     st.hidden = !st.childNodes.length; /* the alerts stay on every tab */
-    setTimeout(function () { $('filterRow').hidden = !$('days').childNodes.length && st.hidden; }, 0);
+    setTimeout(function () { $('filterRow').hidden = !$('days').childNodes.length && st.hidden && $('dfRow').hidden; }, 0);
 
     var dn = $('days'); dn.textContent = '';
     /* Only the terminal filter is left: the loading day is on every tile. It applies to every tab. */
@@ -6921,6 +6949,9 @@ window.YQ_TASKS = (function () {
       ['move', yqT('Їдуть'), incoming.length], ['pn', 'PN', pn.length], ['prob', yqT('Проблемні'), prob.length], ['hot', 'HOT', hotL.length]];
     if (!F.some(function (x) { return x[0] === state.df; }) || state.df === 'done') state.df = 'all';
     var dfr = $('dfRow'); dfr.textContent = '';
+    /* the trailer filters live in the top bar, next to the terminals; only on the Unloading tab */
+    if (dfr.parentNode !== $('filterRow')) $('filterRow').insertBefore(dfr, $('stats'));
+    dfr.hidden = state.tab !== 'unload';
     /* the same look as the Deconsolidation / Consolidation switch: plain text, the chosen one underlined, the count as a badge */
     F.forEach(function (x) {
       var b = el('button', 'dft' + (state.df === x[0] ? ' on' : '') + (x[0] !== 'all' && !x[2] ? ' zero' : ''), x[1]); b.type = 'button';
