@@ -2038,6 +2038,23 @@ html.yqf-lock { overflow: hidden; }
 .yqf-ph { list-style: none; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--tc, var(--accent)) 50%, transparent); background: color-mix(in srgb, var(--tc, var(--accent)) 7%, transparent); animation: yqf-ph-in .3s ease; }
 @keyframes yqf-ph-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .list.yqf-layer > li.row, .list.yqf-layer > li.row > .detail, .yqf-bd, .yq-msgpop { transition: none !important; } }
+
+/* ── less sameness: colour only where it matters ── */
+.list > li.row .r-top .due.u-red { background: color-mix(in srgb, var(--hot) 16%, var(--surface-2)); box-shadow: inset 3px 0 0 var(--hot); }
+.list > li.row .r-top .due.u-red b, .list > li.row .r-top .due.u-red span { color: var(--hot) !important; }
+.list > li.row .r-top .due.u-amber { background: color-mix(in srgb, var(--warn) 13%, var(--surface-2)); box-shadow: inset 3px 0 0 var(--warn); }
+.list > li.row .r-top .due.u-amber b { color: var(--warn) !important; }
+.list > li.row .r-top .due.u-calm b { color: var(--fg) !important; }
+.list > li.row .r-top .due.u-calm span { color: var(--muted) !important; }
+/* Must be ready far ahead (over 6 h): a neutral box, only the flag stays red */
+.list > li.row .tile.mbrtile.calm { background: var(--surface-2) !important; }
+.list > li.row .tile.mbrtile.calm b { color: var(--fg) !important; }
+.list > li.row .tile.mbrtile.calm .tk { color: var(--hot) !important; opacity: .85; }
+.list > li.row .tile.mbrtile.calm small { color: var(--muted) !important; }
+/* the one-line note on the tile: quiet unless it is red */
+.list > li.row .iss-one .iss.amber, .list > li.row .iss-one .iss.info { color: var(--muted) !important; font-weight: 500 !important; }
+.list > li.row .iss-one .iss.amber::before { background: color-mix(in srgb, var(--warn) 70%, transparent) !important; }
+.list > li.row .iss-one .iss.red { font-weight: 700; }
 </style>
 </head>
 <body>
@@ -4964,12 +4981,16 @@ window.YQ_TASKS = (function () {
       due.appendChild(el('b', null, fmtTime(t.ready)));
       due.appendChild(el('span', null, dw < 0 ? yqT('запізнення ') + rel(dw) : yqT('через ') + rel(dw)));
       if (dw < 0) due.className += ' late'; else if (dw < 2 * 3600000) due.className += ' soon'; else due.className += ' okf';
+      /* urgency at a glance: under 2 h red, 2–4 h amber, later calm */
+      due.classList.add(dw < 2 * 3600000 ? 'u-red' : dw < 4 * 3600000 ? 'u-amber' : 'u-calm');
     } else if (t.ready !== null) {
       var sb = startBy(t), diff = sb - now;
       due.appendChild(el('span', 'tk', yqT('Почати до')));
       due.appendChild(el('b', null, fmtTime(sb)));
       due.appendChild(el('span', null, diff < 0 ? yqT('запізнення ') + rel(diff) : yqT('через ') + rel(diff)));
       if (diff < 0) due.className += ' late'; else if (diff < 2 * 3600000) due.className += ' soon'; else due.className += ' okf';
+      /* urgency at a glance: under 2 h red, 2–4 h amber, later calm */
+      due.classList.add(diff < 2 * 3600000 ? 'u-red' : diff < 4 * 3600000 ? 'u-amber' : 'u-calm');
     } else {
       due.className += ' none';
       due.appendChild(el('span', 'tk', yqT('Без часу')));
@@ -4992,7 +5013,7 @@ window.YQ_TASKS = (function () {
       one.appendChild(li1);
       if (acts.length > 1) one.appendChild(el('span', 'iss-more', '+' + (acts.length - 1)));
     }
-    body.appendChild(one);
+    /* the one-line note is gone from the tile: everything is in the messages bubble */
     if (t.hot) due.classList.add('hotd');
     var tiles = el('div', 'tiles');
     var tile = function (k, v, sub1, sub2, cls, sub3, tip) { var w = el('div', 'tile'); var l1 = el('div', 'tl1'); l1.appendChild(el('span', 'tk', k)); l1.appendChild(el('b', null, v)); w.appendChild(l1); if (sub1) w.appendChild(el('small', null, sub1)); if (sub2) { var s2 = el('small', cls || null, sub2); if (tip) s2.title = tip; w.appendChild(s2); } if (sub3) w.appendChild(el('small', 'samrest', sub3)); tiles.appendChild(w); };
@@ -5023,7 +5044,7 @@ window.YQ_TASKS = (function () {
       if (t.basis === 'ready') why.push('Must be ready ' + fmtTime(t.ready));
       else { if (t.basisMiles !== null && t.basisMiles !== undefined) why.push(t.basisMiles + ' mi'); if (t.basisMode === 'PTL') why.push('PTL'); if (t.approx || t.basisMode === 'PTL') why.push(yqT('орієнтовно')); }
       if (t.driver && t.ships.length > 1) why.push(yqT('за ') + t.driver);
-      if (t.basis === 'ready') { var tw = el('div', 'tile mbrtile'); var tl1 = el('div', 'tl1'); tl1.appendChild(el('span', 'tk', '⚑ Must be ready')); tl1.appendChild(el('b', null, fmtTime(t.ready))); tw.appendChild(tl1); tw.appendChild(el('small', null, yqT('дедлайн від диспетчера') + (t.driver && t.ships.length > 1 ? yqT(' · за ') + t.driver : '') + (t.dlv ? yqT(' · доставка ') + (t.approx ? '~' : '') + fmtTime(t.dlv) : ''))); tiles.appendChild(tw); }
+      if (t.basis === 'ready') { var tw = el('div', 'tile mbrtile' + (t.ready - now > 6 * 3600000 ? ' calm' : '')); var tl1 = el('div', 'tl1'); tl1.appendChild(el('span', 'tk', '⚑ Must be ready')); tl1.appendChild(el('b', null, fmtTime(t.ready))); tw.appendChild(tl1); tw.appendChild(el('small', null, yqT('дедлайн від диспетчера') + (t.driver && t.ships.length > 1 ? yqT(' · за ') + t.driver : '') + (t.dlv ? yqT(' · доставка ') + (t.approx ? '~' : '') + fmtTime(t.dlv) : ''))); tiles.appendChild(tw); }
       else tile(yqT('Доставка'), t.dlv ? (t.approx ? '~' : '') + fmtTime(t.dlv) : '—', why.join(' · '));
     }
     body.appendChild(tiles);
