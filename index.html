@@ -2419,6 +2419,15 @@ body:not(.cx) .cxf-layer, body:not(.cx) .cxf-bd { display: none !important; }
 .yh-e { padding: 5px 0; } .yh-e small { display: block; font-size: 11.5px; color: var(--muted); }
 .yh-q { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 3px; }
 .yh-qr { display: flex; gap: 10px; font-size: 12.5px; } .yh-qr b { font-weight: 600; min-width: 110px; }
+
+.donecard .dn-vd { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin: 2px 0; }
+.donecard .dn-vd.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
+.donecard .dn-vd.wa { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
+.donecard .dn-vd.hot { color: var(--hot); background: color-mix(in srgb, var(--hot) 15%, transparent); }
+.donecard .dn-vd.grey { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.donecard .dn-time { font-size: 12.5px; }
+.yh-ls { margin-left: auto; font-size: 12px; } .yh-ls.ok { color: var(--ok); } .yh-ls.wait { color: var(--warn); } .yh-ls.stor { color: var(--muted); }
+.yh-qr { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -5800,7 +5809,39 @@ window.YQ_TASKS = (function () {
   /* ── «Історія трейлера»: why this one, why so late. From the script's History (the 5-min trigger reads 3.1 by itself),
      the assignments (Tasks / Archive) and what this page saw (OFFLOADING / UNLOADED). One card on a click in «Готово»;
      several ticked ones go into one PDF. ── */
-  var HSEL = {};
+  var HSEL = {}, HC = { at: 0, trips: {}, data: null, busy: false };
+  /* the history of the trailers in «Готово», fetched once for all (up to 40), kept 3 min */
+  function histFor(ut) {
+    var want = ut.slice(0, 40).map(function (t) { return t.trip.toUpperCase(); });
+    var miss = want.some(function (k) { return !HC.trips[k]; });
+    if (!HC.busy && (miss || Date.now() - HC.at > 3 * 60000)) {
+      HC.busy = true;
+      histLoad(want).then(function (H) { HC.data = H; HC.at = Date.now() - (H.off ? 2 * 60000 : 0); HC.trips = {}; want.forEach(function (k) { HC.trips[k] = 1; }); HC.busy = false; render(); }, function () { HC.busy = false; HC.at = Date.now(); want.forEach(function (k) { HC.trips[k] = 1; }); });
+    }
+    return HC.data;
+  }
+  /* the loads of a trailer and where each went (for the full card) */
+  function loadsOf(t) {
+    var seen = {}, out = [];
+    t.ships.forEach(function (s) {
+      if (seen[s.pro]) return; seen[s.pro] = 1;
+      var st, cls;
+      if (isLoaded(s)) { cls = 'ok'; st = '✓ ' + (s.status || yqT('завантажено')) + (s.unitOut ? ' · ' + yqT('у трейлер ') + unitTxt(s.unitOut) : ''); }
+      else if (s.waiting && s.waiting.length) { cls = 'wait'; st = yqT('чекає частину: ') + s.waiting.map(function (o) { return o.trip; }).join(', '); }
+      else { cls = 'stor'; st = (storLabel(s.storage) || yqT('Storage не вказано')) + (/^(PENDING|IN LINE|LOADING)$/i.test(s.status || '') ? ' · ' + String(s.status).toUpperCase() : ''); }
+      out.push({ pro: s.pro, pal: s.pallets, to: s.to || '', st: st, cls: cls });
+    });
+    return out;
+  }
+  /* the verdict chip: on time, or late — by the arrival or by the yard */
+  function verdictOf(M) {
+    if (!M || !M.startAt || M.startRange) return { cls: 'grey', txt: yqT('історія неповна') };
+    if (M.sb == null) return { cls: 'grey', txt: yqT('без дедлайну') };
+    if (M.late <= 10 * 60000) return { cls: 'ok', txt: yqT('вчасно') };
+    if (M.arr && M.arr > M.sb - 10 * 60000) return { cls: 'wa', txt: yqT('запізнення ') + hdur(M.late) + yqT(' · прибуття') };
+    if (M.arr) return { cls: 'hot', txt: yqT('запізнення ') + hdur(M.late) + yqT(' · склад') };
+    return { cls: 'hot', txt: yqT('запізнення ') + hdur(M.late) };
+  }
   function hdur(ms) { var m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + yqT(' хв') : Math.floor(m / 60) + yqT(' год') + (m % 60 ? ' ' + (m % 60) + yqT(' хв') : ''); }
   function histLoad(trips) {
     var call = window.YQ_TASKS && YQ_TASKS.call;
@@ -5846,7 +5887,8 @@ window.YQ_TASKS = (function () {
     else why = yqT('Почали на ') + hdur(late) + yqT(' пізніше «почати до» (') + fmtTime(sb) + yqT('); коли трейлер приїхав, не зафіксовано.');
     if (queue) why += ' ' + (queue.length ? yqT('На ярді тоді чекали ще ') + queue.length + ': ' + queue.slice(0, 5).map(function (q) { return q[0] + (q[1] ? ' (' + q[1] + ')' : ''); }).join(', ') + (queue.length > 5 ? '…' : '') + '.' : yqT('Інших трейлерів на ярді тоді не було.'));
     var tkk = truckOf(t);
-    return { t: t, trip: t.trip, unit: tkk.unit, truck: tkk.truck, pal: t.pallets, loads: t.ships.length, arr: arr, sb: sb, startAt: startAt, doneAt: doneAt, late: late, why: why, items: items, queue: queue, off: H.off, few: !evs.length };
+    var R20 = 20 * 60000, startRange = !stE && !(task && task.startedAt) && pe.off && pe.offFrom && pe.off - pe.offFrom > R20, doneRange = !dnE && !(task && task.doneAt) && pe.unl && pe.unlFrom && pe.unl - pe.unlFrom > R20;
+    return { startRange: startRange, doneRange: doneRange, pe: pe, t: t, trip: t.trip, unit: tkk.unit, truck: tkk.truck, pal: t.pallets, loads: t.ships.length, arr: arr, sb: sb, startAt: startAt, doneAt: doneAt, late: late, why: why, items: items, queue: queue, off: H.off, few: !evs.length };
   }
   function histText(M) {
     var L = [M.trip + (M.unit ? ' · ' + yqT('трейлер') + ' ' + M.unit : '') + (M.truck ? ' · ' + yqT('трак ') + M.truck : ''), M.loads + yqT(' вант. · ') + M.pal + yqT(' пал.') + (M.doneAt ? yqT(' · розвантажено ') + fmtTime(M.doneAt) : ''), '', yqT('Висновок: ') + M.why, ''];
@@ -5910,6 +5952,12 @@ window.YQ_TASKS = (function () {
       M.items.forEach(function (i) { var r = el('div', 'yh-r'); r.appendChild(el('span', 'yh-t', fmtTime(i.at))); r.appendChild(el('i', 'yh-d ' + i.cls)); var tx = el('span', 'yh-e', i.txt); if (i.sub) tx.appendChild(el('small', null, i.sub)); r.appendChild(tx); tl.appendChild(r); });
       if (!M.items.length) tl.appendChild(el('div', 'yh-note', yqT('Подій не знайдено.')));
       card.appendChild(tl);
+      var LS = loadsOf(t);
+      if (LS.length) {
+        var lw = el('div', 'yh-q'); lw.appendChild(el('div', 'yh-sub', yqT('Вантажі · куди пішли')));
+        LS.forEach(function (x) { var r = el('div', 'yh-qr'); r.appendChild(el('b', null, x.pro)); r.appendChild(el('span', null, x.pal + yqT(' пал.') + (x.to ? ' → ' + x.to : ''))); r.appendChild(el('span', 'yh-ls ' + x.cls, x.st)); lw.appendChild(r); });
+        card.appendChild(lw);
+      }
       if (M.queue) {
         var q = el('div', 'yh-q'); q.appendChild(el('div', 'yh-sub', yqT('На ярді на момент старту') + (M.startAt ? ' (' + fmtTime(M.startAt) + ')' : '')));
         if (!M.queue.length) q.appendChild(el('div', 'yh-qr', yqT('інших трейлерів не було')));
@@ -5941,6 +5989,7 @@ window.YQ_TASKS = (function () {
     var evT = (state.ev && state.ev.trips) || {}, evL = (state.ev && state.ev.loads) || {};
     var unlOf = function (t) { var r = evT[t.trip.toUpperCase()]; return r && r.unl ? r : null; };
     var ut = all.filter(function (t) { return t.unloaded && !t.noTrip && inTerm(t.trip); });
+    var HCD = state.tab === 'done' ? histFor(ut.slice().sort(function (a, b) { var x = unlOf(a), y = unlOf(b); return (y ? y.unl : 0) - (x ? x.unl : 0); })) : HC.data;
     dayBlocks($('doneT'), ut, function (t) { var r = unlOf(t); return r ? localDay(r.unl) : '~pre'; }, function (t) {
       var li = el('li', 'card shipcard donecard hcard ' + termCls(t) + (HSEL[t.trip.toUpperCase()] ? ' sel' : ''));
       var top = el('div', 'c-top');
@@ -5954,37 +6003,25 @@ window.YQ_TASKS = (function () {
       var tk = truckOf(t), facts = [];
       if (tk.unit) facts.push(yqT('Трейлер') + ' ' + tk.unit);
       if (tk.truck) facts.push(yqT('Трак') + ' ' + tk.truck);
-      facts.push(yqT('План відвант.') + ' ' + t.days.slice().sort().map(fmtDay).join(', '));
       li.appendChild(el('div', 'dn-facts', facts.join(' · ')));
-      var ev = unlOf(t);
-      if (ev) {
-        var tline = el('div', 'dn-time');
-        if (ev.off) tline.appendChild(el('span', null, 'OFFLOADING ' + evTime(ev.off, ev.offFrom) + ' → '));
-        tline.appendChild(el('b', null, 'UNLOADED ' + evTime(ev.unl, ev.unlFrom)));
-        /* unloading time: exact when both moments are known to within 20 min, otherwise the shortest–longest possible */
-        if (ev.off) {
-          var dMin = (ev.unlFrom && ev.unl - ev.unlFrom > 20 * 60000 ? ev.unlFrom : ev.unl) - ev.off;
-          var dMax = ev.unl - (ev.offFrom && ev.off - ev.offFrom > 20 * 60000 ? ev.offFrom : ev.off);
-          if (dMin > 0) tline.appendChild(el('span', 'dn-dur', ' · ' + (dMax - dMin <= 20 * 60000 ? durTxt(ev.unl - ev.off) : durTxt(dMin) + ' – ' + durTxt(dMax))));
-        }
-        li.appendChild(tline);
-      }
-      var kv = el('div', 'kv'), seen = {}, nLoaded = 0, nStor = 0, nWait = 0;
-      t.ships.forEach(function (s) {
-        if (seen[s.pro]) return; seen[s.pro] = 1;
-        var r = el('div', 'dn-load'), st;
-        if (isLoaded(s)) { nLoaded++; st = el('span', 'dn-st ok', '✓ ' + (s.status || yqT('завантажено')) + (s.unitOut ? ' · ' + yqT('у трейлер ') + unitTxt(s.unitOut) : '')); }
-        else if (s.waiting && s.waiting.length) { nWait++; st = el('span', 'dn-st wait', yqT('чекає частину: ') + s.waiting.map(function (o) { return o.trip; }).join(', ')); }
-        else { nStor++; var where = storLabel(s.storage) || yqT('Storage не вказано'); st = el('span', 'dn-st stor', where + (/^(PENDING|IN LINE|LOADING)$/i.test(s.status || '') ? ' · ' + String(s.status).toUpperCase() : '')); }
-        var h = el('div', 'dn-h'); h.appendChild(el('b', 'tg-pro', s.pro)); h.appendChild(el('span', 'tg-meta', s.pallets + yqT(' пал.') + (s.to ? ' → ' + s.to : ''))); r.appendChild(h); r.appendChild(st);
-        kv.appendChild(r);
-      });
-      li.appendChild(kv);
-      var sum = [];
+      /* short history: arrived → started → done, and the verdict */
+      var M = histModel(t, HCD || { events: [], tasks: [], off: true }), ev = unlOf(t);
+      var parts = [];
+      if (M.arr) parts.push(yqT('прибув ') + hm(M.arr));
+      if (M.startAt && !M.startRange) parts.push(yqT('почали ') + hm(M.startAt));
+      if (M.doneRange) parts.push(yqT('розвантажено ') + evTime(M.pe.unl, M.pe.unlFrom));
+      else if (M.doneAt) parts.push(yqT('готово ') + hm(M.doneAt) + (M.startAt && !M.startRange && M.doneAt > M.startAt ? ' (' + hdur(M.doneAt - M.startAt) + ')' : ''));
+      var tline = el('div', 'dn-time');
+      if (parts.length) tline.appendChild(el('span', null, parts.join(' → ')));
+      else if (ev) tline.appendChild(el('b', null, 'UNLOADED ' + evTime(ev.unl, ev.unlFrom)));
+      li.appendChild(tline);
+      var vd = verdictOf(M); li.appendChild(el('span', 'dn-vd ' + vd.cls, vd.txt));
+      var L = loadsOf(t), nLoaded = L.filter(function (x) { return x.cls === 'ok'; }).length, nWait = L.filter(function (x) { return x.cls === 'wait'; }).length, nStor = L.length - nLoaded - nWait;
+      var sum = [L.length + yqT(' вант.')];
       if (nLoaded) sum.push(nLoaded + yqT(' завантажено'));
       if (nStor) sum.push(nStor + yqT(' на стореджі'));
       if (nWait) sum.push(nWait + yqT(' чекає частину'));
-      var ft = el('div', 'c-ft', sum.join(' · ')); ft.appendChild(el('span', 'dn-hist', yqT('Історія ›'))); li.appendChild(ft);
+      var ft = el('div', 'c-ft', sum[0] + (sum.length > 1 ? ': ' + sum.slice(1).join(' · ') : '')); ft.appendChild(el('span', 'dn-hist', yqT('Історія ›'))); li.appendChild(ft);
       li.title = yqT('Клік — історія трейлера: чому цей, чому тоді');
       li.addEventListener('click', function (e) { if (e.target.closest('input, a, button') || (window.getSelection && String(window.getSelection()).length)) return; histShow(t); });
       return li;
