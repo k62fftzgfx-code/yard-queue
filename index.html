@@ -2432,7 +2432,6 @@ body:not(.cx) .cxf-layer, body:not(.cx) .cxf-bd { display: none !important; }
 /* consolidation board: four columns by readiness */
 .cx-board { display: grid; gap: 10px; align-items: start; transition: grid-template-columns .3s ease; }
 .cx-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cx-col.empty { opacity: .55; }
 .cx-colh { display: flex; align-items: baseline; gap: 6px; padding: 4px 4px 2px; border-bottom: 2px solid currentColor; font-size: 12.5px; }
 .cx-colh b { font-weight: 700; } .cx-colh span { margin-left: auto; font-weight: 700; }
 .cx-colh.g0 { color: var(--accent); } .cx-colh.g1 { color: var(--ok); } .cx-colh.g2 { color: var(--warn); } .cx-colh.g3 { color: var(--muted); }
@@ -2494,7 +2493,7 @@ body:not(.cx) .cxf-layer, body:not(.cx) .cxf-bd { display: none !important; }
 
 /* board: 4 equal columns; person as one icon */
 .cx-board { justify-content: start; }
-.cx-col.empty { opacity: 1; } .cx-col.empty .cx-colh { opacity: .6; }
+.cx-col.empty { opacity: 1; }
 .cx-cnone { padding: 14px 4px; font-size: 12px; color: var(--muted); text-align: center; border: 1px dashed var(--line); border-radius: 10px; opacity: .7; }
 .cb-r4 .cx-chip2 { max-width: none; flex: 0 1 auto !important; min-width: 0; }
 .cb-who { margin-left: auto; display: inline-flex; gap: 5px; flex: none; }
@@ -2513,6 +2512,66 @@ span.tk-pi { cursor: default; }
 .cb-r1 .cb-who .cx-msgb { margin-left: 0; }
 .tk-pi.nodrv { border-color: color-mix(in srgb, var(--hot) 60%, var(--line)); background: color-mix(in srgb, var(--hot) 14%, transparent); color: var(--hot); }
 .tk-pi.copied { border-color: var(--ok); color: var(--ok); }
+
+/* board tile v3: icons with Tabler, driver states, trailer, over-spots */
+.tk-pi .ti { font-size: 15px; line-height: 1; }
+.tk-pi.drv-ok { border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.tk-pi.drv-part { border-color: color-mix(in srgb, var(--warn) 65%, var(--line)); background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+.tk-pi.drv-none { border-color: color-mix(in srgb, var(--hot) 60%, var(--line)); background: color-mix(in srgb, var(--hot) 14%, transparent); color: var(--hot); }
+.tk-pi.on { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+.cb-trl { display: inline-flex; align-items: center; gap: 3px; color: var(--fg); font-weight: 600; cursor: copy; white-space: nowrap; }
+.cb-trl .ti { font-size: 13px; color: var(--muted); }
+.cb-over { color: var(--hot); font-weight: 700; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--hot) 14%, transparent); white-space: nowrap; }
+.cb-st { color: var(--accent); font-weight: 600; }
+.cx-ldsum { display: grid; gap: 3px; padding: 4px 0 6px; font-size: 12.5px; }
+.cx-ldsum > div { display: flex; gap: 8px; align-items: baseline; }
+.cx-ldsum > div > span:first-child { width: 44px; color: var(--muted); }
+.cx-ldsum b.hot { color: var(--hot); }
+.cx-wm { color: var(--ok); font-size: 12px; } .cx-wm.hot { color: var(--hot); font-weight: 600; }
+.cx-dvr { display: flex; gap: 10px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--line); }
+.cx-dvr > span { width: 44px; color: var(--muted); font-size: 12px; } .cx-dvr b { font-weight: 700; cursor: copy; } .cx-dvr i { color: var(--muted); } .cx-dvr i.warn { color: var(--warn); font-style: normal; }
+.cx-dvr.hot { color: var(--hot); font-weight: 600; }
+/* the opened card */
+.cx-full { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 11px !important; cursor: default; }
+.cf-h { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.cf-trip { font: 800 18px var(--font-body); cursor: copy; }
+.cf-h .cx-lane { font-weight: 600; }
+.cf-dep { margin-left: auto; display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.cf-dep .ti { font-size: 14px; color: var(--muted); align-self: center; } .cf-dep b { font-weight: 700; } .cf-dep small { color: var(--muted); font-size: 11.5px; }
+.cf-dep.hot, .cf-dep.hot b, .cf-dep.hot .ti { color: var(--hot); }
+.cf-close { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: 600 12px var(--font-body); cursor: pointer; }
+.cf-close:hover { border-color: var(--accent); color: var(--accent); }
+.cf-s { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.cf-s .cx-main { font-size: 14px; }
+.cf-sub { color: var(--muted); font-size: 12.5px; } .cf-sub.hot { color: var(--hot); font-weight: 700; }
+.cf-f { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cf-who { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.cx-chip2.warnc { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); color: var(--warn); }
+.cf-lh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 9px; }
+.cf-lh > b { font-size: 14px; }
+.cf-w { color: var(--warn); font-weight: 700; font-size: 13px; } .cf-w.hot { color: var(--hot); }
+.cf-acts { margin-left: auto; display: inline-flex; gap: 6px; }
+.cf-btn { height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 5%, transparent); color: var(--fg); font: 600 12px var(--font-body); cursor: pointer; }
+.cf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.cf-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.cf-ld { border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; display: flex; flex-direction: column; gap: 3px; background: color-mix(in srgb, var(--fg) 3%, transparent); }
+.cf-ld.wait { border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.cf-la { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.cf-la .cx-cp { color: var(--warn); font-weight: 700; cursor: copy; } .cf-lw { color: var(--muted); font-size: 12px; }
+.cf-lt { margin-left: auto; display: inline-flex; gap: 4px; }
+.cf-lb { font-size: 12px; color: var(--muted); } .cf-ld.ok .cf-lb { color: var(--ok); } .cf-ld.near .cf-lb { color: var(--warn); }
+.cf-lr { font-size: 12px; color: var(--ok); }
+.cf-u { font-size: 11.5px; color: var(--muted); }
+@media (max-width: 640px) { .cf-g { grid-template-columns: minmax(0, 1fr); } }
+
+/* consolidation «Готово» */
+.cx-dng { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.cx-dn { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.cx-dn .c-top { display: flex; align-items: center; gap: 8px; } .cx-dn .tname { font-weight: 700; } .cx-dn .pal { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+.cx-dn .dn-facts { font-size: 12.5px; color: var(--muted); } .cx-dn .dn-who { color: var(--muted); }
+.cx-dn .c-ft { font-size: 12px; color: var(--muted); }
+
+.yh-tag.grey { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); } .yh-tag.wa { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
 </style>
 </head>
 <body>
@@ -3907,8 +3966,8 @@ window.YQ_TASKS = (function () {
   /* ---------- the assign picker ---------- */
   var popEl = null;
   function closePick() { if (popEl) popEl.remove(); popEl = null; S.pick = null; }
-  document.addEventListener('mousedown', function (ev) { if (popEl && !popEl.contains(ev.target) && !ev.target.closest('.tk-as')) closePick(); });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closePick(); });
+  document.addEventListener('pointerdown', function (ev) { if (popEl && !popEl.contains(ev.target) && !ev.target.closest('.tk-as, .tk-pi')) closePick(); }, true);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closePick(); }, true);
   function openPick(btn, tr) {
     closePick();
     var cur = activeFor(tr.trip), chosen = cur ? cur.workers.slice() : [];
@@ -4291,7 +4350,7 @@ window.YQ_TASKS = (function () {
   }
   var menuEl = null;
   function closeMenu() { if (menuEl) menuEl.remove(); menuEl = null; }
-  document.addEventListener('mousedown', function (ev) { if (menuEl && !menuEl.contains(ev.target) && !ev.target.closest('.tk-ecount')) closeMenu(); });
+  document.addEventListener('pointerdown', function (ev) { if (menuEl && !menuEl.contains(ev.target) && !ev.target.closest('.tk-ecount')) closeMenu(); }, true);
 
   /* ---------- loading (Відвантаження) ---------- */
   function shipTask(pros) {
@@ -4304,7 +4363,7 @@ window.YQ_TASKS = (function () {
   /* a small popover with one or two fields (trailer number, storage number) */
   var fpEl = null;
   function closeField() { if (fpEl) fpEl.remove(); fpEl = null; S.pick = null; }
-  document.addEventListener('mousedown', function (ev) { if (fpEl && !fpEl.contains(ev.target) && !ev.target.closest('.tk-as')) closeField(); });
+  document.addEventListener('pointerdown', function (ev) { if (fpEl && !fpEl.contains(ev.target) && !ev.target.closest('.tk-as')) closeField(); }, true);
   function askField(btn, title, fields, onSave) {
     closeField(); closePick();
     fpEl = el('div', 'tk-pop'); S.pick = 'field';
@@ -4459,23 +4518,23 @@ window.YQ_TASKS = (function () {
     if (!S.me) return false;
     var cur = consTask(c.trip), boardLoading = /^LOADING$/i.test(c.st), chip;
     if (compact) {
+      var tiI = function (n) { var q = document.createElement('i'); q.className = 'ti ti-' + n; q.setAttribute('aria-hidden', 'true'); return q; };
       var who = cur ? cur.workers.map(function (e) { return nameOf(e); }).join(', ') + (cur.status === 'started' ? T(' · вантажать з ') + hm(cur.startedAt) : T(' · призначено ') + hm(cur.assignedAt))
         : c.by ? c.by + (boardLoading ? T(' · вантажать') : '') + T(' (з 3.2)') : T('Людину не призначено');
-      var pb = el(S.me.canManage ? 'button' : 'span', 'tk-pi ' + (cur ? light(cur) + (cur.status === 'started' ? ' work' : ' set') : c.by ? 'set' + (boardLoading ? ' work' : '') : 'none'));
-      if (S.me.canManage) { pb.type = 'button'; pb.addEventListener('click', function (ev) { ev.stopPropagation(); openConsPick(pb, c, cur); }); }
-      pb.appendChild(ico(cur || c.by ? (cur && cur.workers.length > 1 ? 'team' : 'personOk') : 'personOff'));
+      var pb = el(S.me.canManage ? 'button' : 'span', 'tk-pi ' + (cur ? (cur.status === 'started' ? 'work' : 'set') : c.by ? 'set' + (boardLoading ? ' work' : '') : 'none'));
+      if (S.me.canManage) { pb.type = 'button'; pb.addEventListener('click', function (ev) { ev.stopPropagation(); if (popEl && S.pick === c.trip) { closePick(); return; } openConsPick(pb, c, cur); }); }
+      pb.appendChild(tiI(cur && cur.workers.length > 1 ? 'users' : cur || c.by ? 'user-check' : 'user-off'));
       if (cur && cur.workers.length > 1) pb.appendChild(el('b', null, String(cur.workers.length)));
-      var tip = who + (S.me.canManage ? '\n' + (cur ? T('Клік — змінити людей') : T('Клік — призначити')) : '');
-      pb.title = tip; pb.setAttribute('aria-label', who);
+      pb.title = who + (S.me.canManage ? '\n' + (cur ? T('Клік — змінити людей') : T('Клік — призначити')) : ''); pb.setAttribute('aria-label', who);
       facts.appendChild(pb);
       if (!S.me.canManage) return true;
       var stepC = function (op, label, icn, live) {
-        var g = el('button', 'tk-pi go' + (live ? ' live' : '')); g.type = 'button'; g.appendChild(ico(icn)); g.title = label; g.setAttribute('aria-label', label);
+        var g = el('button', 'tk-pi go' + (live ? ' live' : '')); g.type = 'button'; g.appendChild(tiI(icn)); g.title = label; g.setAttribute('aria-label', label);
         g.addEventListener('click', function (ev) { ev.stopPropagation(); g.disabled = true; act('consStatus', { trip: c.trip, op: op }).then(function () { if (S.ctx) S.ctx.rerender(); if (window.YQ_CX) YQ_CX.render(); }, function () { g.disabled = false; }); });
         facts.appendChild(g);
       };
-      if (cur && cur.status === 'assigned') stepC('loading', T('Вантажимо'), 'play', false);
-      if (cur && cur.status === 'started') stepC('loaded', T('Завантажено'), 'done', true);
+      if (cur && cur.status === 'assigned') stepC('loading', T('Вантажимо'), 'player-play', false);
+      if (cur && cur.status === 'started') stepC('loaded', T('Завантажено'), 'check', true);
       return true;
     }
     if (cur) {
@@ -6073,7 +6132,77 @@ window.YQ_TASKS = (function () {
       }
     });
   }
-  window.YQ_HIST = { show: function (t) { histShow(t); }, model: histModel, text: histText };
+  /* ── the same card and PDF for any process (the consolidation hands a ready model):
+     { trip, title, subs[], tag{cls,txt}, why, note, items[{at,cls,txt,sub}], sections[{title, rows[{b,s,st,cls}]}] } ── */
+  function genText(G) {
+    var L = [G.trip + (G.subs.length ? ' · ' + G.subs.join(' · ') : ''), '', yqT('Висновок: ') + G.why, ''];
+    G.items.forEach(function (i) { L.push(fmtTime(i.at) + ' — ' + i.txt + (i.sub ? ' (' + i.sub + ')' : '')); });
+    (G.sections || []).forEach(function (sc) { L.push(''); L.push(sc.title + ':'); sc.rows.forEach(function (r) { L.push('· ' + [r.b, r.s, r.st].filter(Boolean).join(' — ')); }); });
+    return L.join('\n');
+  }
+  function genPdf(models) {
+    return getPdfLibs().then(function (jsPDF) {
+      var doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
+      doc.addFileToVFS('ptsn-r.ttf', PDF_FONT_R); doc.addFont('ptsn-r.ttf', 'PTSN', 'normal');
+      doc.addFileToVFS('ptsn-b.ttf', PDF_FONT_B); doc.addFont('ptsn-b.ttf', 'PTSN', 'bold');
+      var W = doc.internal.pageSize.getWidth(), Mg = 40;
+      models.forEach(function (G, n) {
+        if (n) doc.addPage();
+        var y = 50;
+        doc.setFont('PTSN', 'bold'); doc.setFontSize(18); doc.setTextColor(0, 0, 0); doc.text(G.title, Mg, y); y += 18;
+        doc.setFont('PTSN', 'normal'); doc.setFontSize(10.5); doc.setTextColor(90, 90, 90); doc.text(G.subs.join('   ·   '), Mg, y); y += 20;
+        doc.setTextColor(0, 0, 0); doc.setFont('PTSN', 'bold'); doc.setFontSize(11.5); doc.text(yqT('Висновок') + (G.tag ? ' · ' + G.tag.txt : ''), Mg, y); y += 14;
+        doc.setFont('PTSN', 'normal'); var wl = doc.splitTextToSize(G.why, W - 2 * Mg); doc.text(wl, Mg, y); y += wl.length * 14 + 8;
+        doc.autoTable({ startY: y, margin: { left: Mg, right: Mg }, head: [[yqT('Час'), yqT('Подія')]], body: G.items.map(function (i) { return [fmtTime(i.at), i.txt + (i.sub ? '\n' + i.sub : '')]; }),
+          styles: { font: 'PTSN', fontSize: 10, cellPadding: 4 }, headStyles: { font: 'PTSN', fontStyle: 'bold', fillColor: [235, 235, 235], textColor: 0 }, columnStyles: { 0: { cellWidth: 110 } } });
+        y = doc.lastAutoTable.finalY + 16;
+        (G.sections || []).forEach(function (sc) {
+          doc.setFont('PTSN', 'bold'); doc.setFontSize(11); doc.text(sc.title, Mg, y); y += 6;
+          doc.autoTable({ startY: y, margin: { left: Mg, right: Mg }, body: sc.rows.map(function (r) { return [r.b || '', r.s || '', r.st || '']; }),
+            styles: { font: 'PTSN', fontSize: 10, cellPadding: 4 } });
+          y = doc.lastAutoTable.finalY + 16;
+        });
+        doc.setFontSize(8.5); doc.setTextColor(120, 120, 120); doc.text('Yard Queue · ' + fmtTime(Date.now()), Mg, doc.internal.pageSize.getHeight() - 24);
+      });
+      doc.save(models.length === 1 ? 'history_' + models[0].trip + '.pdf' : 'history_' + models.length + '_consolidations_' + todayStr() + '.pdf');
+    });
+  }
+  function genShow(getModel) {
+    var old = document.querySelector('.yh-bd'); if (old) old.remove();
+    var bd = el('div', 'yh-bd'), card = el('div', 'yh-card');
+    bd.appendChild(card); document.body.appendChild(bd);
+    var close = function () { bd.classList.remove('on'); setTimeout(function () { bd.remove(); }, 200); document.removeEventListener('keydown', esc); };
+    var esc = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc);
+    bd.addEventListener('click', function (e) { if (e.target === bd) close(); });
+    card.appendChild(el('div', 'yh-load', yqT('Читаю історію…')));
+    requestAnimationFrame(function () { bd.classList.add('on'); });
+    Promise.resolve(getModel()).then(function (G) {
+      card.textContent = '';
+      var hd = el('div', 'yh-hd'), ti = el('div');
+      ti.appendChild(el('b', 'yh-trip', G.trip)); ti.appendChild(el('span', 'yh-sub', G.subs.slice(0, 2).join(' · ')));
+      if (G.subs.length > 2) ti.appendChild(el('div', 'yh-sub', G.subs.slice(2).join(' · ')));
+      hd.appendChild(ti);
+      var acts = el('div', 'yh-acts');
+      if (G.tag) acts.appendChild(el('span', 'yh-tag ' + G.tag.cls, G.tag.txt));
+      var cp = el('button', 'btn ghost sm', yqT('Копіювати')); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(genText(G)); } catch (e) {} cp.textContent = yqT('Скопійовано ✓'); setTimeout(function () { cp.textContent = yqT('Копіювати'); }, 1500); });
+      var pd = el('button', 'btn ghost sm', '⬇ PDF'); pd.type = 'button'; pd.addEventListener('click', function () { pd.disabled = true; genPdf([G]).catch(function () { alertMsg(); }).then(function () { pd.disabled = false; }); });
+      var x = el('button', 'yh-x', '×'); x.type = 'button'; x.setAttribute('aria-label', yqT('Закрити')); x.addEventListener('click', close);
+      acts.appendChild(cp); acts.appendChild(pd); acts.appendChild(x); hd.appendChild(acts); card.appendChild(hd);
+      card.appendChild(el('div', 'yh-why', G.why));
+      if (G.note) card.appendChild(el('div', 'yh-note', G.note));
+      var tl = el('div', 'yh-tl');
+      G.items.forEach(function (i) { var r = el('div', 'yh-r'); r.appendChild(el('span', 'yh-t', fmtTime(i.at))); r.appendChild(el('i', 'yh-d ' + (i.cls || ''))); var tx = el('span', 'yh-e', i.txt); if (i.sub) tx.appendChild(el('small', null, i.sub)); r.appendChild(tx); tl.appendChild(r); });
+      if (!G.items.length) tl.appendChild(el('div', 'yh-note', yqT('Подій не знайдено.')));
+      card.appendChild(tl);
+      (G.sections || []).forEach(function (sc) {
+        var q = el('div', 'yh-q'); q.appendChild(el('div', 'yh-sub', sc.title));
+        sc.rows.forEach(function (r0) { var r = el('div', 'yh-qr'); r.appendChild(el('b', null, r0.b)); r.appendChild(el('span', null, r0.s || '')); if (r0.st) r.appendChild(el('span', 'yh-ls ' + (r0.cls || ''), r0.st)); q.appendChild(r); });
+        card.appendChild(q);
+      });
+    });
+  }
+  window.YQ_HIST = { show: function (t) { histShow(t); }, model: histModel, text: histText, showModel: genShow, pdf: genPdf, dur: hdur };
   function alertMsg() { var n = $('notice'); if (n) { n.textContent = ''; var m = el('div', 'msg warn'); m.appendChild(el('p', null, yqT('Не вдалося зробити PDF: не завантажилась бібліотека PDF, перевір інтернет і спробуй ще раз.'))); n.appendChild(m); } }
   /* the bar over «Розвантажені трейлери» while some are ticked */
   function histBar(all) {
@@ -8697,16 +8826,20 @@ window.YQ_TASKS = (function () {
   /* ── containers (rail, BNSF Corwith): picked up today → loaded tonight → at the ramp tomorrow before the 19:00 cutoff
      (2 h drayage: ready by 17:00), 3 days on rail, delivery the day after arrival at the earliest.
      Only IMD; no rail to AZ / NV; short of pickup + 5 days → it has to go OTR (solo pickup + 4, team pickup + 3). */
-  var RAIL_DAYS = 3, CUTOFF_H = 19, DRAY_H = 2, CONT_READY_H = 14;
+  var RAIL_DAYS = 3, CUTOFF_H = 19, DRAY_H = 2, CONT_READY_H = 6, CONT_LAST_H = 17; /* loaded by the night shift (6 AM); if not — the day shift, last chance 5 PM; no day shift (Saturday) → 6 AM is final */
   function dayOnly(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
   function railPlan(c, now) {
     var pick = c.day ? dayOnly(c.day) : dayOnly(now);
     c.loads.forEach(function (o) { var d = o.ls && o.ls.puAt; if (d && !o.ls.yd && dayOnly(d) > pick) pick = dayOnly(d); });
     var drop = new Date(pick.getFullYear(), pick.getMonth(), pick.getDate() + 1);
     if (drop < dayOnly(now)) drop = dayOnly(now); /* the drop day passed and it is still here: today */
-    c.drop = drop; c.lastCall = new Date(drop.getFullYear(), drop.getMonth(), drop.getDate(), CONT_READY_H);
+    c.drop = drop;
+    var dayW = (window.YQ_SHIFTS_ON ? YQ_SHIFTS_ON(drop) : ((window.YQ_LOC || {}).shifts ? YQ_LOC.shifts(drop.getDay()) : [])) || [];
+    var hasDay = dayW.some(function (w) { return w[0] >= 4 && w[0] < 12; });
+    var target = new Date(drop.getFullYear(), drop.getMonth(), drop.getDate(), CONT_READY_H);
+    c.lastCall = hasDay ? new Date(drop.getFullYear(), drop.getMonth(), drop.getDate(), CONT_LAST_H) : target;
     /* on the rail by 7 PM; ready on our yard by 2 PM — time for the dray and its paperwork */
-    c.lastChance = false; c.deadline = c.lastCall;
+    c.deadline = target; c.lastChance = !c.done && now > target && now < c.lastCall;
     c.arrive = new Date(drop.getFullYear(), drop.getMonth(), drop.getDate() + RAIL_DAYS);
     c.pick = pick;
     c.loads.forEach(function (o) {
@@ -9184,91 +9317,320 @@ window.YQ_TASKS = (function () {
     return box;
   }
   /* ── the compact tile on the board: one height for all; the loads in a pop-up; a click on the trip opens the full card ── */
-  function loadsPop(btn, c, it, openFull) {
-    var old = document.querySelector('.cx-ldpop'); if (old) { var same = old._b === btn; old.remove(); btn.classList.remove('on'); if (same) return; }
-    var pop = el('div', 'cx-ldpop'); pop._b = btn; btn.classList.add('on');
+  /* ── a small pop-up under a button: over the board, closes on a click outside or Esc ── */
+  function popAt(btn, cls, w0, fill) {
+    var old = document.querySelector('.cx-ldpop'); if (old) { var same = old._b === btn; old._close(); if (same) return null; }
+    var pop = el('div', 'cx-ldpop ' + (cls || '')); pop._b = btn; btn.classList.add('on');
+    var off = function (e) { if (e.type === 'keydown' ? e.key === 'Escape' : !pop.contains(e.target) && !btn.contains(e.target)) pop._close(); };
+    pop._close = function () { pop.remove(); btn.classList.remove('on'); document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', off, true); };
     pop.addEventListener('click', function (e) { e.stopPropagation(); });
-    var hd = el('div', 'cx-ldph'); hd.appendChild(icon('package')); hd.appendChild(el('b', null, T('Вантажі') + ' · ' + fmtN(c.w) + ' / ' + fmtN(c.maxW) + ' lbs'));
-    var x = el('button', 'cx-ldx'); x.type = 'button'; x.appendChild(icon('x')); x.setAttribute('aria-label', T('Закрити')); x.addEventListener('click', function () { pop.remove(); btn.classList.remove('on'); }); hd.appendChild(x);
-    pop.appendChild(hd);
-    c.loads.slice().sort(function (a, b) { return (a.ls.yd ? 1 : 0) - (b.ls.yd ? 1 : 0) || (a.ls.rank || 9) - (b.ls.rank || 9); }).forEach(function (o) {
-      var r = el('div', 'cx-ldr');
-      r.appendChild(copyTxt(el('b', 'cx-cp', o.pro), o.pro));
-      r.appendChild(el('span', 'cx-ldn', (o.left || o.bkd || 0) + T(' пал.')));
-      r.appendChild(el('span', 'cx-ldw', o.wt ? fmtN(o.wt) + ' lb' : '—'));
-      var st = el('span', 'cx-lds2 ' + (o.ls.yd ? 'ok' : o.ls.toYd ? 'near' : 'wait'));
-      st.appendChild(icon(o.ls.yd ? 'check' : o.ls.toYd ? 'truck' : 'clock'));
-      st.appendChild(document.createTextNode(' ' + (o.ls.yd ? T('на ярді') : stageTxt(o.ls, new Date()))));
-      if (o.must) st.appendChild(el('span', 'cx-tag hot', 'MUST GO'));
-      var seg2 = String(o.net || '').toUpperCase().split('-').map(function (q) { return q.trim(); }).filter(Boolean), trn = seg2.slice(1, -1).filter(function (q) { return /^(PHX|DEN)$/.test(q); })[0];
-      if (trn) st.appendChild(el('span', 'cx-tag', trn + T(' → тейл')));
-      r.appendChild(st);
-      pop.appendChild(r);
-    });
-    var ft = el('div', 'cx-ldpf'), tt = c.trip2;
-    ft.appendChild(el('span', null, tt && tt.trailer ? T('Трейлер ') + tt.trailer : T('Трейлер не вказано')));
-    var op = el('button', 'cx-lnk2', T('Відкрити картку ›')); op.type = 'button'; op.addEventListener('click', function () { pop.remove(); btn.classList.remove('on'); openFull(); }); ft.appendChild(op);
-    if (c.wait) ft.appendChild(copyTxt(el('button', 'cx-lnk2', T('Запит ETA')), function () { return etaMsg(c); }));
-    pop.appendChild(ft);
+    fill(pop);
     document.body.appendChild(pop);
-    var rr = btn.getBoundingClientRect(), w = Math.min(400, window.innerWidth - 24);
+    var rr = btn.getBoundingClientRect(), w = Math.min(w0, window.innerWidth - 24);
     pop.style.width = w + 'px'; pop.style.left = (Math.min(Math.max(12, rr.left - 10), window.innerWidth - w - 12) + window.scrollX) + 'px'; pop.style.top = (rr.bottom + 8 + window.scrollY) + 'px';
     pop.style.setProperty('--ax', Math.max(14, rr.left + rr.width / 2 - (parseFloat(pop.style.left) - window.scrollX)) + 'px');
-    setTimeout(function () { document.addEventListener('click', function off(e) { if (!pop.isConnected) { document.removeEventListener('click', off); return; } if (e.target.closest('.cx-ldpop')) return; pop.remove(); btn.classList.remove('on'); document.removeEventListener('click', off); }); }, 0);
+    setTimeout(function () { document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', off, true); }, 0);
+    return pop;
+  }
+  /* the driver: from UNCOVERED, or — when UNCOVERED has none — from 3.2 column P («4087 JEREMY ZAETZ (SLH)») */
+  function drvInfo(c, t) {
+    var raw = String(c.truckRaw || ''), rm = raw.match(/^\s*(\d{3,})\s*(.*)$/);
+    var rTruck = rm ? rm[1] : '', rDrv = (rm ? rm[2] : raw).replace(/\([^)]*\)/g, '').trim();
+    var truck = (t && t.truck) || c.truck || rTruck, drv = (t && t.drivers) || rDrv;
+    var src = t && (t.truck || t.drivers) ? 'UNCOVERED' : (truck || drv) ? '3.2' : '';
+    return { truck: truck, drv: drv, team: t && t.team ? t.team.toLowerCase() : '', src: src, lv: truck && drv ? 'ok' : truck || drv ? 'part' : 'none' };
+  }
+  function wheelBtn(c, t) {
+    if (c.kind === 'I') return null;
+    var D = drvInfo(c, t), b = el('button', 'tk-pi drv-' + D.lv); b.type = 'button';
+    b.appendChild(icon(D.lv === 'none' ? 'steering-wheel-off' : 'steering-wheel'));
+    var lbl = D.lv === 'none' ? T('Немає водія — спитай диспетчера') : (D.truck ? T('Трак ') + D.truck : '') + (D.drv ? ' · ' + D.drv : T(' · водій не вказаний'));
+    b.title = lbl; b.setAttribute('aria-label', lbl);
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      popAt(b, 'cx-dvpop', 300, function (pop) {
+        var hd = el('div', 'cx-ldph'); hd.appendChild(icon(D.lv === 'none' ? 'steering-wheel-off' : 'steering-wheel')); hd.appendChild(el('b', null, T('Водій')));
+        pop.appendChild(hd);
+        if (D.lv === 'none') { pop.appendChild(el('div', 'cx-dvr hot', T('Немає водія — спитай диспетчера'))); return; }
+        var r1 = el('div', 'cx-dvr'); r1.appendChild(el('span', null, T('Трак'))); r1.appendChild(D.truck ? copyTxt(el('b', 'cx-cp', D.truck), D.truck) : el('i', null, T('не вказано'))); pop.appendChild(r1);
+        var r2 = el('div', 'cx-dvr'); r2.appendChild(el('span', null, T('Водій'))); r2.appendChild(D.drv ? copyTxt(el('b', 'cx-cp', D.drv + (D.team ? ' · ' + D.team : '')), D.drv) : el('i', 'warn', T('не вказаний — спитай диспетчера'))); pop.appendChild(r2);
+        pop.appendChild(el('div', 'cx-ldpf', T('джерело: ') + D.src));
+      });
+    });
+    return b;
+  }
+  /* on the tile only what is wrong on the yard; board data errors live in the bell */
+  function opBad(bad) { return bad.filter(function (x) { return /приїде пізніше|час виїзду минув/.test(x); }); }
+  function needSt(st) { return /^(LOADED|DISPATCHED)$/i.test(st || ''); }
+  function wMargin(c) {
+    var d = c.maxW - c.w;
+    return el('span', d < 0 ? 'cx-wm hot' : 'cx-wm', d < 0 ? T('перевага ') + fmtN(-d) + ' lb' : T('запас ') + fmtN(d) + ' lb');
+  }
+  function spTxt(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
+  function loadsPop(btn, c, it, openFull) {
+    popAt(btn, '', 400, function (pop) {
+      var hd = el('div', 'cx-ldph'); hd.appendChild(icon('package')); hd.appendChild(el('b', null, T('Вантажі') + ' (' + c.loads.length + ')'));
+      var x = el('button', 'cx-ldx'); x.type = 'button'; x.appendChild(icon('x')); x.setAttribute('aria-label', T('Закрити')); x.addEventListener('click', function () { pop._close(); }); hd.appendChild(x);
+      pop.appendChild(hd);
+      var sm = el('div', 'cx-ldsum');
+      var w1 = el('div'); w1.appendChild(el('span', null, T('Вага'))); w1.appendChild(el('b', null, fmtN(c.w) + ' / ' + fmtN(c.maxW) + ' lb')); w1.appendChild(wMargin(c)); sm.appendChild(w1);
+      var s1 = el('div'); s1.appendChild(el('span', null, T('Місця'))); s1.appendChild(el('b', c.spots > SPOTS ? 'hot' : '', spTxt(c.spots) + ' / ' + SPOTS + T(' спотів')));
+      s1.appendChild(el('span', c.spots > SPOTS ? 'cx-wm hot' : 'cx-wm', c.spots > SPOTS ? T('забагато ') + spTxt(c.spots - SPOTS) : T('вільно ') + spTxt(SPOTS - c.spots))); sm.appendChild(s1);
+      pop.appendChild(sm);
+      c.loads.slice().sort(function (a, b) { return (a.ls.yd ? 1 : 0) - (b.ls.yd ? 1 : 0) || (a.ls.rank || 9) - (b.ls.rank || 9); }).forEach(function (o) {
+        var r = el('div', 'cx-ldr');
+        r.appendChild(copyTxt(el('b', 'cx-cp', o.pro), o.pro));
+        r.appendChild(el('span', 'cx-ldn', (o.left || o.bkd || 0) + T(' пал.')));
+        r.appendChild(el('span', 'cx-ldw', o.wt ? fmtN(o.wt) + ' lb' : '—'));
+        var st = el('span', 'cx-lds2 ' + (o.ls.yd ? 'ok' : o.ls.toYd ? 'near' : 'wait'));
+        st.appendChild(icon(o.ls.yd ? 'check' : o.ls.toYd ? 'truck' : 'clock'));
+        st.appendChild(document.createTextNode(' ' + (o.ls.yd ? T('на ярді') : stageTxt(o.ls, new Date()))));
+        if (o.must) st.appendChild(el('span', 'cx-tag hot', 'MUST GO'));
+        var seg2 = String(o.net || '').toUpperCase().split('-').map(function (q) { return q.trim(); }).filter(Boolean), trn = seg2.slice(1, -1).filter(function (q) { return /^(PHX|DEN)$/.test(q); })[0];
+        if (trn) st.appendChild(el('span', 'cx-tag', trn + T(' → тейл')));
+        r.appendChild(st);
+        pop.appendChild(r);
+      });
+      var ft = el('div', 'cx-ldpf'), tt = c.trip2;
+      ft.appendChild(el('span', null, tt && tt.trailer ? T('Трейлер ') + tt.trailer : T('Трейлер не вказано')));
+      var op = el('button', 'cx-lnk2', T('Відкрити картку ›')); op.type = 'button'; op.addEventListener('click', function () { pop._close(); openFull(); }); ft.appendChild(op);
+      if (c.wait) ft.appendChild(copyTxt(el('button', 'cx-lnk2', T('Запит ETA')), function () { return etaMsg(c); }));
+      pop.appendChild(ft);
+    });
+  }
+  function depLine(it, c, now, cls) {
+    var dl = c.kind === 'I' ? contReady(c) : it.d, dp = el('span', cls + (dl && dl - now < H2 ? ' hot' : ''));
+    dp.appendChild(icon('clock'));
+    if (dl) { dp.appendChild(el('b', null, (c.kind === 'I' ? (c.lastChance ? T('останній шанс ') : T('готовий до ')) : T('виїзд ')) + hhmm(dl) + (dl.getDate() !== now.getDate() ? ' ' + T(WDS[dl.getDay()]) : ''))); dp.appendChild(el('small', null, left(dl - now))); }
+    else dp.appendChild(el('b', null, T('час невідомий')));
+    return dp;
+  }
+  function whoIcons(c, t, holder) {
+    var wb = wheelBtn(c, t); if (wb) holder.appendChild(wb);
+    if (!c.done) {
+      var took = false;
+      if (window.YQ_TASKS && YQ_TASKS.consRow) { try { took = YQ_TASKS.consRow(c, holder, null, true); } catch (e) { took = false; } }
+      if (!took) { var pi = el('span', 'tk-pi ' + (c.by ? 'set' : 'none')); pi.title = c.by || T('Людину не призначено'); pi.appendChild(icon(c.by ? 'user-check' : 'user-off')); holder.appendChild(pi); }
+    }
   }
   function boardTile(it, now) {
-    var c = it.c, t = c.trip2, key = it.key || keyOf(it), bad = issues(it, now);
-    var noDrv = c.kind !== 'I' && !(t && t.truck) && !c.truckRaw;
-    if (noDrv) bad = bad.filter(function (x) { return !/на 3\.2 не вказано трак|час виїзду невідомий/.test(x); });
+    var c = it.c, t = c.trip2, key = it.key || keyOf(it), bad = opBad(issues(it, now));
     var ms = mainState(it, c, bad, now);
     var box = el('div', 'cx-tile cx-btile ' + tc(c.code) + ' lv-' + ms.lv + (critOf(it, now) ? ' crit' : '') + (it.canLeave ? ' leave' : ''));
     box.id = key;
     var openFull = function () { Object.keys(OPEN).forEach(function (k) { OPEN[k] = false; }); OPEN[key] = true; render._bodySig = ''; render(); };
-    /* 1: number · trip · messages */
+    /* 1: number · trip · driver · who loads · messages */
     var r1 = el('div', 'cb-r1');
     if (it.qn) r1.appendChild(el('span', 'cx-qn', String(it.qn)));
     var tb = el('button', 'cb-trip', tripTxt(c.trip)); tb.type = 'button'; tb.title = T('Відкрити картку'); tb.addEventListener('click', function (e) { e.stopPropagation(); openFull(); }); r1.appendChild(tb);
-    var mb = msgBtn(c);
+    var who = el('span', 'cb-who'); whoIcons(c, t, who); var mb = msgBtn(c); if (mb) who.appendChild(mb); r1.appendChild(who);
     box.appendChild(r1);
-    /* 2: lane · departure (the order in a column goes by it) */
+    /* 2: lane · trailer · departure */
     var r2 = el('div', 'cb-r2');
     r2.appendChild(el('span', 'cx-lane', (c.kind === 'I' ? T('контейнер → ') : T('хайвей → ')) + laneName(c)));
-    var dl = c.kind === 'I' ? contReady(c) : it.d, dp = el('span', 'cb-dep' + (dl && dl - now < H2 ? ' hot' : ''));
-    dp.appendChild(icon('clock'));
-    if (dl) { dp.appendChild(el('b', null, (c.kind === 'I' ? T('готовий до ') : T('виїзд ')) + hhmm(dl) + (dl.getDate() !== now.getDate() ? ' ' + T(WDS[dl.getDay()]) : ''))); dp.appendChild(el('small', null, left(dl - now))); }
-    else dp.appendChild(el('b', null, T('час невідомий')));
-    r2.appendChild(dp); box.appendChild(r2);
+    if (t && t.trailer) { var trl = el('span', 'cb-trl'); trl.appendChild(icon('truck-loading')); trl.appendChild(document.createTextNode(' ' + t.trailer)); copyTxt(trl, t.trailer); trl.title = T('Трейлер — клік, щоб скопіювати'); r2.appendChild(trl); }
+    r2.appendChild(depLine(it, c, now, 'cb-dep'));
+    box.appendChild(r2);
     /* 3: the state, big */
     var r3 = el('div', 'cx-main lv-' + ms.lv); if (ms.all) r3.title = ms.all; r3.appendChild(icon(ms.ic)); r3.appendChild(el('b', null, ms.txt)); if (ms.sub) r3.appendChild(el('span', null, ms.sub));
     box.appendChild(r3);
-    /* 4: driver (or «no driver») · who loads · + person */
-    /* driver and who loads: icons in the trip row; details on hover */
-    var SV = function (d) { return '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
-    var WHEEL = '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 14v6.5M10.1 11.4L4 9.6M13.9 11.4L20 9.6"/>';
-    var dv = el('span', 'tk-pi ' + (noDrv ? 'nodrv' : 'set'));
-    if (noDrv) { dv.innerHTML = SV(WHEEL + '<path d="M4 4l16 16"/>'); dv.title = T('Немає водія — спитай диспетчера'); }
-    else if (t) { dv.innerHTML = SV(WHEEL); var dtx = (t.truck || '') + (t.drivers ? ' · ' + t.drivers : ''); dv.title = dtx + '\n' + T('Клік — копіювати'); dv.style.cursor = 'copy'; dv.addEventListener('click', function (e) { e.stopPropagation(); try { navigator.clipboard.writeText(dtx); } catch (er) {} dv.classList.add('copied'); setTimeout(function () { dv.classList.remove('copied'); }, 900); }); }
-    else dv = null;
-    var r4p = el('span', 'cb-who');
-    if (dv) r4p.appendChild(dv);
-    if (!c.done) {
-      var bar = el('div', 'tk-acts-row cx-inbar'), took = false;
-      if (window.YQ_TASKS && YQ_TASKS.consRow) { try { took = YQ_TASKS.consRow(c, r4p, bar, true); } catch (e) { took = false; } }
-      if (!took) { var pi = el('span', 'tk-pi ' + (c.by ? 'set' : 'none')); pi.title = c.by || T('Людину не призначено'); pi.innerHTML = SV(c.by ? '<circle cx="10" cy="8" r="3.5"/><path d="M3 20c.7-3.7 3.5-5.6 7-5.6 1.6 0 3 .4 4.1 1.1"/><path d="M15.5 18.5l2 2 4-4.5"/>' : '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.7 3.5-5.6 7-5.6s6.3 1.9 7 5.6"/><path d="M4 4l16 16"/>'); r4p.appendChild(pi); }
-    }
-    if (mb) r4p.appendChild(mb);
-    r1.appendChild(r4p);
-    /* 5: loads · on the yard · spots · board status */
+    /* 4: loads · on the yard · (spots only when over) · board status only when it means something */
     var r5 = el('div', 'cb-r5');
     var lb = el('button', 'cb-lds'); lb.type = 'button'; lb.appendChild(icon('package')); lb.appendChild(document.createTextNode(' ' + T('Вантажі') + ' (' + c.loads.length + ')')); lb.appendChild(icon('chevron-down'));
     lb.addEventListener('click', function (e) { e.stopPropagation(); loadsPop(lb, c, it, openFull); });
     r5.appendChild(lb);
-    var nOn = c.loads.length - c.wait, sp = el('span', 'cb-cap'); sp.appendChild(document.createTextNode(nOn + T(' з ') + c.loads.length + T(' на ярді') + ' · '));
-    sp.appendChild(el('b', c.spots > SPOTS ? 'over' : '', (Math.round(c.spots * 10) / 10) + '/' + SPOTS + T(' сп'))); r5.appendChild(sp);
-    r5.appendChild(el('span', 'cb-st', '3.2: ' + stTxt(c.st)));
+    r5.appendChild(el('span', 'cb-cap', (c.loads.length - c.wait) + T(' з ') + c.loads.length + T(' на ярді')));
+    if (c.spots > SPOTS) { var ov = el('span', 'cb-over', spTxt(c.spots) + '/' + SPOTS + T(' сп')); ov.title = T('Більше 30 спотів: треба прибрати палети'); r5.appendChild(ov); }
+    if (needSt(c.st)) r5.appendChild(el('span', 'cb-st', stTxt(c.st)));
     box.appendChild(r5);
-    box.addEventListener('click', function (e) { if (e.target.closest('button, a, input, select, .cx-chip2, .tk-acts-row')) return; if (window.getSelection && String(window.getSelection()).length) return; openFull(); });
+    box.addEventListener('click', function (e) { if (e.target.closest('button, a, input, select, .cx-cp, .cb-trl, .tk-pi')) return; if (window.getSelection && String(window.getSelection()).length) return; openFull(); });
     return box;
+  }
+  /* ── the opened card on the board (floats over it): header · facts · loads in two columns · UNCOVERED ── */
+  function fullCard(it, now) {
+    var c = it.c, t = c.trip2, key = it.key || keyOf(it), bad = opBad(issues(it, now)), ms = mainState(it, c, bad, now);
+    var box = el('div', 'cx-tile cx-full open ' + tc(c.code) + ' lv-' + ms.lv + (critOf(it, now) ? ' crit' : ''));
+    box.id = key;
+    var close = function (anim) { OPEN[key] = false; var re = function () { render._bodySig = ''; render(); }; if (cxF.isOn(box)) cxF.close(box, !!anim, re); else re(); };
+    box._cxFloat = function () { if (OPEN[key] && box.isConnected) cxF.open(box, false, close); };
+    /* header */
+    var h = el('div', 'cf-h');
+    if (it.qn) h.appendChild(el('span', 'cx-qn', String(it.qn)));
+    h.appendChild(copyTxt(el('b', 'cf-trip', tripTxt(c.trip)), c.trip));
+    h.appendChild(el('span', 'cx-lane', (c.kind === 'I' ? T('Контейнер → ') : T('Хайвей → ')) + laneName(c)));
+    h.appendChild(depLine(it, c, now, 'cf-dep'));
+    var mb = msgBtn(c); if (mb) h.appendChild(mb);
+    var cb = el('button', 'cf-close'); cb.type = 'button'; cb.appendChild(icon('chevron-up')); cb.appendChild(document.createTextNode(' ' + T('Згорнути'))); cb.addEventListener('click', function (e) { e.stopPropagation(); close(true); }); h.appendChild(cb);
+    box.appendChild(h);
+    /* state · on the yard · spots */
+    var s = el('div', 'cf-s');
+    var mm = el('span', 'cx-main lv-' + ms.lv); if (ms.all) mm.title = ms.all; mm.appendChild(icon(ms.ic)); mm.appendChild(el('b', null, ms.txt)); s.appendChild(mm);
+    s.appendChild(el('span', 'cf-sub', (c.loads.length - c.wait) + T(' з ') + c.loads.length + T(' на ярді')));
+    s.appendChild(el('span', 'cf-sub' + (c.spots > SPOTS ? ' hot' : ''), spTxt(c.spots) + ' / ' + SPOTS + T(' спотів')));
+    if (needSt(c.st)) s.appendChild(el('span', 'cf-sub', '3.2: ' + stTxt(c.st)));
+    if (c.kind === 'I' && c.drop) s.appendChild(el('span', 'cf-sub', 'BNSF ' + dayLbl(c.drop, now) + T(' до 7:00 PM')));
+    box.appendChild(s);
+    /* truck · driver · trailer | who loads */
+    var f = el('div', 'cf-f'), D = drvInfo(c, t);
+    if (c.kind === 'I') f.appendChild(copyChip('', T('Контейнер') + (c.truckRaw ? ' · ' + c.truckRaw : ''), 'soft'));
+    else if (D.lv === 'none') { var nd = el('span', 'cx-nodrv'); nd.appendChild(icon('steering-wheel-off')); nd.appendChild(document.createTextNode(' ' + T('Немає водія — спитай диспетчера'))); f.appendChild(nd); }
+    else {
+      f.appendChild(D.truck ? copyChip(T('Трак'), D.truck, 'strong') : copyChip(T('Трак'), T('не вказано'), 'miss'));
+      f.appendChild(D.drv ? copyChip('', D.drv + (D.team ? ' · ' + D.team : ''), 'soft') : copyChip(T('Водій'), T('не вказаний'), 'warnc'));
+    }
+    if (c.kind !== 'I') f.appendChild(t && t.trailer ? copyChip(T('Трейлер'), t.trailer) : copyChip(T('Трейлер'), T('не вказано'), 'soft'));
+    if (!c.done) {
+      var wr = el('span', 'cf-who'), bar = el('div', 'tk-acts-row cx-inbar'), took = false;
+      if (window.YQ_TASKS && YQ_TASKS.consRow) { try { took = YQ_TASKS.consRow(c, wr, bar); } catch (e) { took = false; } }
+      if (!took) wr.appendChild(copyChip('', c.by ? c.by : T('Людину не призначено'), c.by ? 'soft' : 'miss'));
+      if (bar.childNodes.length) wr.appendChild(bar);
+      f.appendChild(wr);
+    }
+    box.appendChild(f);
+    /* loads */
+    var lh = el('div', 'cf-lh');
+    lh.appendChild(el('b', null, T('Вантажі') + ' (' + c.loads.length + ')'));
+    lh.appendChild(el('span', 'cf-w' + (c.w > c.maxW ? ' hot' : ''), kN(c.w) + ' / ' + kN(c.maxW) + ' lb'));
+    lh.appendChild(wMargin(c));
+    var allMust = c.loads.length && c.loads.every(function (o) { return o.must; });
+    if (allMust) lh.appendChild(el('span', 'cx-tag hot', 'MUST GO ALL'));
+    var acts = el('span', 'cf-acts');
+    if (c.loads.length) acts.appendChild(copyTxt(el('button', 'cf-btn', T('Копіювати всі PRO')), c.loads.map(function (o) { return o.pro; }).join('\n')));
+    if (c.wait) acts.appendChild(copyTxt(el('button', 'cf-btn', T('Запит ETA')), function () { return etaMsg(c); }));
+    lh.appendChild(acts);
+    box.appendChild(lh);
+    var g = el('div', 'cf-g');
+    c.loads.slice().sort(function (a, b) { return (a.ls.yd ? 1 : 0) - (b.ls.yd ? 1 : 0) || (a.ls.rank || 9) - (b.ls.rank || 9) || (a.ls.sm ? a.ls.sm.mi : 999) - (b.ls.sm ? b.ls.sm.mi : 999); }).forEach(function (o) {
+      var d = el('div', 'cf-ld ' + (o.ls.yd ? 'ok' : o.ls.toYd ? 'near' : 'wait'));
+      var a = el('div', 'cf-la'); a.appendChild(copyTxt(el('b', 'cx-cp', o.pro), o.pro));
+      a.appendChild(el('span', null, (o.left || 0) + (o.bkd && o.left !== o.bkd ? '/' + o.bkd : '') + T(' пал.')));
+      if (o.wt) a.appendChild(el('span', 'cf-lw', fmtN(o.wt) + ' lb'));
+      var tg = el('span', 'cf-lt');
+      if (o.must && !allMust) tg.appendChild(el('span', 'cx-tag hot', 'MUST GO ALL'));
+      var seg = String(o.net || '').toUpperCase().split('-').map(function (q) { return q.trim(); }).filter(Boolean), trn = seg.slice(1, -1).filter(function (q) { return /^(PHX|DEN)$/.test(q); })[0];
+      if (trn) tg.appendChild(el('span', 'cx-tag', T('транзит ') + trn + T(' → тейл')));
+      a.appendChild(tg); d.appendChild(a);
+      var w = [];
+      if (o.ls.yd) w.push(T('На ярді'));
+      else { w.push(stageTxt(o.ls, now)); if (o.ls.rank > 2) { if (o.ls.puAt) w.push('PU ' + when(o.ls.puAt, now, o.ls.puNoTime)); else if (o.ls.puTxt) w.push('PU ' + o.ls.puTxt); } if (o.org) w.push(o.org); }
+      d.appendChild(el('div', 'cf-lb', w.join(' · ')));
+      var rest = o.parts.map(function (p) { return short(p.trip) + ' ' + p.n; }); if (o.poolLeft) rest.push(T('пул ') + o.poolLeft);
+      if (rest.length) d.appendChild(el('div', 'cf-lr', T('Решта: ') + rest.join(', ')));
+      g.appendChild(d);
+    });
+    if (!c.loads.length) g.appendChild(el('div', 'cf-lb', T('вантажів ще немає')));
+    box.appendChild(g);
+    if (c.kind === 'I' && c.arrive) box.appendChild(el('div', 'cf-u', T('прибуття на рейл ') + dayLbl(c.arrive, now) + T(' · доставка не раніше наступного дня')));
+    if (t && (t.st || t.note)) box.appendChild(el('div', 'cf-u', 'UNCOVERED: ' + [t.st ? t.st.toLowerCase() : '', t.note || ''].filter(Boolean).join(' · ')));
+    return box;
+  }
+  /* ── «Готово» of the consolidation: short tiles, a click opens the history; several ticked → one PDF (as in the deconsolidation) ── */
+  var CSEL = {}, CH = { at: 0, trips: {}, data: null, busy: false };
+  function consHist(trips) {
+    var want = trips.slice(0, 40).map(function (t) { return String(t).toUpperCase(); });
+    var miss = want.some(function (k) { return !CH.trips[k]; });
+    if (!CH.busy && window.YQ_TASKS && YQ_TASKS.call && (miss || Date.now() - CH.at > 3 * 60000)) {
+      CH.busy = true;
+      var fin = function (H) { CH.data = H; CH.at = Date.now(); CH.trips = {}; want.forEach(function (k) { CH.trips[k] = 1; }); CH.busy = false; render._bodySig = ''; render(); };
+      YQ_TASKS.call('history', { trips: want }).then(function (r) { fin({ events: r.events || [], tasks: r.tasks || [] }); }, function () { fin({ events: [], tasks: [], off: true }); });
+    }
+    return CH.data || { events: [], tasks: [], off: true };
+  }
+  function tAt(ts) { var d = new Date(ts); return T(WDS[d.getDay()]) + ' ' + hhmm(d); }
+  function hdur2(ms) { var m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + T(' хв') : Math.floor(m / 60) + T(' год') + (m % 60 ? ' ' + (m % 60) + T(' хв') : ''); }
+  function consModel(c, H) {
+    var K = String(c.trip).toUpperCase(), evs = (H.events || []).filter(function (e) { return e.trip === K; }).sort(function (a, b) { return a.at - b.at; });
+    var tk = (H.tasks || []).filter(function (x) { return x.trip === K && /cons/i.test(x.kind || '') && !/cancel/i.test(x.status || ''); }).sort(function (a, b) { return (a.assignedAt || 0) - (b.assignedAt || 0); });
+    var task = tk[tk.length - 1] || null;
+    var stTo = function (re) { var x = evs.filter(function (e) { return e.kind === 'cst' && re.test(e.to || ''); }); return x.length ? x[0].at : null; };
+    var startAt = (task && task.startedAt) || stTo(/^LOADING$/i), doneAt = (task && task.doneAt) || stTo(/^(LOADED|DISPATCHED|IN TRANSIT|IG|PN)$/i);
+    var t = c.trip2, dep = c.kind === 'I' ? (c.deadline ? c.deadline.getTime() : null) : (t && t.start && !t.noTime ? t.start.getTime() : null);
+    var who = task && task.names ? task.names : (task && task.workers ? task.workers.join(', ') : '') || c.by || '';
+    var yd = {}; evs.forEach(function (e) { if (e.kind === 'cyd' && e.note && !yd[e.note]) yd[e.note] = e.at; });
+    var lastYd = null, lastPro = ''; c.loads.forEach(function (o) { if (yd[o.pro] && (!lastYd || yd[o.pro] > lastYd)) { lastYd = yd[o.pro]; lastPro = o.pro; } });
+    var items = [], add = function (at, cls, txt, sub) { if (at) items.push({ at: at, cls: cls, txt: txt, sub: sub || '' }); };
+    evs.forEach(function (e) {
+      if (e.kind === 'cseen') add(e.at, '', T('Консолідацію поставили на 3.2'), e.note || '');
+      else if (e.kind === 'cst') add(e.at, /LOADED|DISPATCHED|IG|PN/i.test(e.to || '') ? 'g' : /LOADING/i.test(e.to || '') ? 'b' : '', T('Статус 3.2: ') + (e.from || '—') + ' → ' + (e.to || '—'));
+      else if (e.kind === 'cby') add(e.at, '', 'LOADED BY: ' + (e.to || '—'));
+      else if (e.kind === 'cyd') add(e.at, 'b', e.note + T(' на ярді'));
+    });
+    tk.forEach(function (x) {
+      add(x.assignedAt, '', T('Призначив ') + (x.by || '—') + (x.names ? ' → ' + x.names : ''));
+      if (!stTo(/^LOADING$/i)) add(x.startedAt, 'b', T('Почали вантажити'), T('зі сторінки'));
+      if (!stTo(/^(LOADED|DISPATCHED|IN TRANSIT|IG|PN)$/i)) add(x.doneAt, 'g', T('Завантажено'), T('зі сторінки'));
+    });
+    if (dep) add(dep, doneAt && doneAt > dep ? 'r' : '', c.kind === 'I' ? T('Контейнер мав бути готовий') : T('Виїзд водія за UNCOVERED'), t && t.truck ? T('трак ') + t.truck + (t.drivers ? ' · ' + t.drivers : '') : '');
+    items.sort(function (a, b) { return a.at - b.at; });
+    var tag, why;
+    if (!doneAt) { tag = { cls: 'grey', txt: T('історія неповна') }; why = T('Час завантаження не зафіксовано: статус на 3.2 поставили без сторінки або до того, як скрипт почав записувати історію.'); }
+    else if (!dep) { tag = { cls: 'grey', txt: T('без часу виїзду') }; why = T('Завантажили ') + tAt(doneAt) + T('. Часу виїзду в UNCOVERED не було.'); }
+    else if (doneAt <= dep) { tag = { cls: 'ok', txt: T('встигли до виїзду') }; why = T('Завантажили ') + tAt(doneAt) + T(', виїзд ') + tAt(dep) + T(' — запас ') + hdur2(dep - doneAt) + '.'; }
+    else {
+      tag = { cls: 'hot', txt: T('запізнення ') + hdur2(doneAt - dep) };
+      why = T('Завантажили ') + tAt(doneAt) + T(' — на ') + hdur2(doneAt - dep) + T(' пізніше виїзду (') + tAt(dep) + ').';
+      if (lastYd && lastYd > dep - 2 * HOUR) why += ' ' + T('Останній вантаж ') + lastPro + T(' приїхав на ярд ') + tAt(lastYd) + T(' — менше ніж за 2 год до виїзду.');
+      else if (lastYd && startAt) why += ' ' + T('Усі вантажі були на ярді з ') + tAt(lastYd) + T(', почали ') + tAt(startAt) + '.';
+    }
+    if (startAt && doneAt && doneAt > startAt) why += ' ' + T('Вантажили ') + hdur2(doneAt - startAt) + (who ? ' (' + who + ')' : '') + '.';
+    var subs = [];
+    if (t && t.trailer) subs.push(T('трейлер ') + t.trailer);
+    if (t && t.truck) subs.push(T('трак ') + t.truck);
+    subs.push(c.loads.length + T(' вант. · ') + palOf(c) + T(' пал. · ') + kN(c.w) + ' lb');
+    if (doneAt) subs.push(T('завантажено ') + tAt(doneAt));
+    var rows = c.loads.map(function (o) { return { b: o.pro, s: (o.left || o.bkd || 0) + T(' пал.') + (o.wt ? ' · ' + fmtN(o.wt) + ' lb' : ''), st: yd[o.pro] ? T('на ярді ') + tAt(yd[o.pro]) : '', cls: 'ok' }; });
+    return { trip: c.trip, title: T('Історія консолідації ') + c.trip, subs: subs, tag: tag, why: why, items: items, startAt: startAt, doneAt: doneAt, dep: dep, who: who,
+      note: H.off ? T('Повна історія з’явиться після оновлення скрипта Yard Tasks. Зараз — лише те, що бачила сторінка.') : (!evs.length ? T('Скрипт записує історію 3.2 з 18.12: для старіших рейсів подій може не бути.') : ''),
+      sections: rows.length ? [{ title: T('Вантажі'), rows: rows }] : [] };
+  }
+  function cSelBar(list, H) {
+    var bar = el('div', 'yh-bar'), ks = Object.keys(CSEL).filter(function (k) { return CSEL[k]; });
+    bar.hidden = !ks.length; if (!ks.length) return bar;
+    bar.appendChild(el('b', null, T('Вибрано: ') + ks.length));
+    var dl = el('button', 'btn sm', '⬇ ' + T('Скачати PDF')); dl.type = 'button';
+    dl.addEventListener('click', function () {
+      if (!window.YQ_HIST || !YQ_HIST.pdf) return;
+      dl.disabled = true; dl.textContent = T('Готую PDF…');
+      var cs = list.filter(function (c) { return CSEL[c.trip]; });
+      YQ_HIST.pdf(cs.map(function (c) { return consModel(c, consHist(cs.map(function (x) { return x.trip; }))); })).catch(function () {}).then(function () { dl.disabled = false; dl.textContent = '⬇ ' + T('Скачати PDF'); });
+    });
+    var cl = el('button', 'btn ghost sm', T('Зняти вибір')); cl.type = 'button'; cl.addEventListener('click', function () { CSEL = {}; render._bodySig = ''; render(); });
+    bar.appendChild(dl); bar.appendChild(cl);
+    return bar;
+  }
+  function doneTile(c, H, now) {
+    var G = consModel(c, H), t = c.trip2;
+    var li = el('div', 'card shipcard donecard hcard cx-dn ' + tc(c.code) + (CSEL[c.trip] ? ' sel' : ''));
+    var top = el('div', 'c-top');
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'dn-sel'; cb.checked = !!CSEL[c.trip]; cb.title = T('Вибрати для PDF');
+    cb.addEventListener('click', function (e) { e.stopPropagation(); CSEL[c.trip] = cb.checked; render._bodySig = ''; render(); });
+    top.appendChild(cb);
+    top.appendChild(el('span', 'trailer tname', c.trip));
+    top.appendChild(el('span', 'pal', palOf(c) + T(' пал.') + ' · ' + spTxt(c.spots) + '/' + SPOTS + T(' сп')));
+    li.appendChild(top);
+    var facts = [laneName(c)];
+    if (t && t.trailer) facts.push(T('Трейлер ') + t.trailer);
+    if (t && t.truck) facts.push(T('Трак ') + t.truck);
+    li.appendChild(el('div', 'dn-facts', facts.join(' · ')));
+    var parts = [];
+    if (G.startAt) parts.push(T('почали ') + hhmm(new Date(G.startAt)));
+    if (G.doneAt) parts.push(T('завантажено ') + hhmm(new Date(G.doneAt)) + (G.startAt && G.doneAt > G.startAt ? ' (' + hdur2(G.doneAt - G.startAt) + ')' : ''));
+    var tl = el('div', 'dn-time');
+    tl.appendChild(el('span', null, parts.length ? parts.join(' → ') : '3.2: ' + stTxt(c.st)));
+    if (G.who) tl.appendChild(el('span', 'dn-who', ' · ' + G.who));
+    li.appendChild(tl);
+    li.appendChild(el('span', 'dn-vd ' + G.tag.cls, G.tag.txt));
+    var ft = el('div', 'c-ft', c.loads.length + T(' вант. · ') + kN(c.w) + ' lb'); ft.appendChild(el('span', 'dn-hist', T('Історія ›'))); li.appendChild(ft);
+    li.title = T('Клік — історія консолідації');
+    li.addEventListener('click', function (e) {
+      if (e.target.closest('input, a, button') || (window.getSelection && String(window.getSelection()).length)) return;
+      if (!window.YQ_HIST || !YQ_HIST.showModel) return;
+      YQ_HIST.showModel(function () {
+        if (!window.YQ_TASKS || !YQ_TASKS.call) return consModel(c, { events: [], tasks: [], off: true });
+        return YQ_TASKS.call('history', { trips: [c.trip] }).then(function (r) { return consModel(c, { events: r.events || [], tasks: r.tasks || [] }); }, function () { return consModel(c, { events: [], tasks: [], off: true }); });
+      });
+    });
+    return li;
   }
   function poolTile(o, now) {
     var bad = o.over;
@@ -9943,7 +10305,7 @@ window.YQ_TASKS = (function () {
   var CTAB = (function () { try { var v = localStorage.getItem('yq_cx_tab2'); return /^(cload|cpool|cdone)$/.test(v) ? v : 'cload'; } catch (e) { return 'cload'; } })();
   var CDF = 'all', CSORT = (function () { try { return localStorage.getItem('yq_ctl_sort') === 'prio' ? 'prio' : 'arr'; } catch (e) { return 'arr'; } })(), PREVCS = null, LASTM = null, MSGV = 0;
   /* critical: leaves within 2 h and is not loaded; a container — 2 h before it has to be ready to leave the yard (5 PM) */
-  function contReady(c) { var d = c.drop; return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17) : null; }
+  function contReady(c) { return c.drop ? (c.lastChance ? c.lastCall : c.deadline) : null; }
   function critOf(it, now) { var c = it.c; if (!c || c.done) return false; var dl = c.kind === 'I' ? contReady(c) : it.d; return !!dl && dl - now < H2; }
   var CF = [['all', 'Усі'], ['run', 'Вантажать'], ['ready', 'Готові'], ['start', 'Можна почати'], ['wait', 'Чекають пікапи'], ['prob', 'Проблемні'], ['crit', 'Критичні']];
   function cfOk(k, it, now) {
@@ -10355,8 +10717,12 @@ window.YQ_TASKS = (function () {
       box.appendChild(cont);
       var dn = M.done.filter(function (c) { return ok(c.code) && (!c.deadline || c.deadline > now - 36 * HOUR); });
       if (!dn.length) { cont.appendChild(el('p', 'cx-empty', T('Завантажених за останню добу немає.'))); return; }
-      var g3 = el('div', 'cx-grid'); dn.forEach(function (c) { g3.appendChild(tile({ c: c, d: c.deadline }, now)); }); cont.appendChild(g3);
-      floatOpen(); return;
+      dn.sort(function (a, b) { return (b.deadline || 0) - (a.deadline || 0); });
+      var HD = consHist(dn.map(function (c) { return c.trip; }));
+      dn.sort(function (a, b) { return (consModel(b, HD).doneAt || 0) - (consModel(a, HD).doneAt || 0); });
+      cont.appendChild(cSelBar(dn, HD));
+      var g3 = el('div', 'cx-grid cx-dng'); dn.forEach(function (c) { g3.appendChild(doneTile(c, HD, now)); }); cont.appendChild(g3);
+      return;
     }
     var pr = planRow(M, PLAN, items, now); if (pr) box.appendChild(pr);
     box.appendChild(cont);
@@ -10413,14 +10779,13 @@ window.YQ_TASKS = (function () {
         if (CDF !== 'all' && !l.length) return;
         var col = el('div', 'cx-col g' + g + (l.length ? '' : ' empty')), hd = el('div', 'cx-colh g' + g);
         hd.appendChild(el('b', null, T(GNAME[g]))); hd.appendChild(el('span', null, String(l.length))); col.appendChild(hd);
-        if (!l.length) col.appendChild(el('div', 'cx-cnone', T('немає')));
         var lastSh;
         l.forEach(function (it) {
           if (it.sh !== lastSh) {
             if (lastSh !== undefined || (it.sh && it.sh.s > now)) col.appendChild(el('div', 'cx-csep', it.sh ? (it.sh.icon ? it.sh.icon + ' ' : '') + it.sh.name.toLowerCase() + ' · ' + T('з ') + hhmm(it.sh.s) + (it.sh.s.getDate() !== now.getDate() ? ' ' + T(WDS[it.sh.s.getDay()]) : '') : T('пізніше, поза шкалою')));
             lastSh = it.sh;
           }
-          var tl = OPEN[it.key || keyOf(it)] ? tile(it, now) : boardTile(it, now); tl.dataset.g = g; col.appendChild(tl);
+          var tl = OPEN[it.key || keyOf(it)] ? fullCard(it, now) : boardTile(it, now); tl.dataset.g = g; col.appendChild(tl);
         });
         board.appendChild(col);
       });
