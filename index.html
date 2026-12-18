@@ -2386,6 +2386,39 @@ body:not(.cx) .cxf-layer, body:not(.cx) .cxf-bd { display: none !important; }
   .stickybar #filterRow > #days { flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
   .stickybar #filterRow > #dfRow { order: 5; flex: 1 1 100% !important; padding-left: 0 !important; border-left: 0 !important; }
 }
+
+/* trailer history: a click on a tile in «Готово» */
+.donecard.hcard { cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.donecard.hcard:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.donecard.sel { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+.donecard .dn-sel { width: 16px; height: 16px; margin: 0 6px 0 0; accent-color: var(--accent); cursor: pointer; flex: none; }
+.donecard .dn-hist { margin-left: auto; color: var(--accent); font-weight: 600; }
+.donecard .c-ft { display: flex; gap: 8px; align-items: baseline; }
+.yh-bar { position: sticky; top: 70px; z-index: 15; display: flex; gap: 10px; align-items: center; padding: 8px 12px; margin: 4px 0 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 8px 20px -12px rgba(0,0,0,.4); }
+.yh-bar[hidden] { display: none; }
+.yh-bd { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px 16px; background: rgba(3, 9, 13, .55); opacity: 0; transition: opacity .2s ease; overflow-y: auto; }
+.yh-bd.on { opacity: 1; }
+.yh-card { width: min(680px, 100%); border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(var(--surface), var(--surface)), var(--bg); box-shadow: 0 30px 70px -24px rgba(0,0,0,.75); padding: 16px 18px; color: var(--fg); transform: translateY(10px) scale(.98); transition: transform .25s cubic-bezier(.2,.8,.3,1); }
+.yh-bd.on .yh-card { transform: none; }
+.yh-load { color: var(--muted); padding: 10px 0; }
+.yh-hd { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.yh-trip { font: 700 18px var(--font-body); margin-right: 8px; }
+.yh-sub { font-size: 12.5px; color: var(--muted); }
+.yh-acts { display: flex; gap: 6px; align-items: center; }
+.yh-tag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.yh-tag.hot { color: var(--hot); background: color-mix(in srgb, var(--hot) 14%, transparent); } .yh-tag.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.yh-x { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.yh-why { margin: 12px 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--fg) 6%, transparent); font-size: 13.5px; line-height: 1.5; }
+.yh-note { font-size: 12px; color: var(--muted); margin: -4px 0 10px; }
+.yh-tl { display: flex; flex-direction: column; }
+.yh-r { display: grid; grid-template-columns: 96px 14px 1fr; gap: 0 8px; font-size: 13px; }
+.yh-t { text-align: right; color: var(--muted); font-size: 12px; padding: 5px 0; }
+.yh-d { position: relative; } .yh-d::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.yh-d::after { content: ''; position: absolute; left: 2px; top: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.yh-d.r::after { background: var(--hot); } .yh-d.g::after { background: var(--ok); } .yh-d.a::after { background: var(--warn); } .yh-d.b::after { background: var(--accent); }
+.yh-e { padding: 5px 0; } .yh-e small { display: block; font-size: 11.5px; color: var(--muted); }
+.yh-q { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 3px; }
+.yh-qr { display: flex; gap: 10px; font-size: 12.5px; } .yh-qr b { font-weight: 600; min-width: 110px; }
 </style>
 </head>
 <body>
@@ -5764,13 +5797,157 @@ window.YQ_TASKS = (function () {
     return hm(ts);
   }
   function durTxt(ms) { var m = Math.round(ms / 60000); return Math.floor(m / 60) + yqT(' год ') + pad(m % 60) + yqT(' хв'); }
+  /* ── «Історія трейлера»: why this one, why so late. From the script's History (the 5-min trigger reads 3.1 by itself),
+     the assignments (Tasks / Archive) and what this page saw (OFFLOADING / UNLOADED). One card on a click in «Готово»;
+     several ticked ones go into one PDF. ── */
+  var HSEL = {};
+  function hdur(ms) { var m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + yqT(' хв') : Math.floor(m / 60) + yqT(' год') + (m % 60 ? ' ' + (m % 60) + yqT(' хв') : ''); }
+  function histLoad(trips) {
+    var call = window.YQ_TASKS && YQ_TASKS.call;
+    if (!call) return Promise.resolve({ events: [], tasks: [], off: true });
+    return call('history', { trips: trips }).then(function (r) { return { events: r.events || [], tasks: r.tasks || [] }; }, function (e) { return { events: [], tasks: [], off: true, err: e && e.error }; });
+  }
+  function histModel(t, H) {
+    var T0 = t.trip.toUpperCase(), evs = H.events.filter(function (e) { return e.trip === T0; }).sort(function (a, b) { return a.at - b.at; });
+    var tk = H.tasks.filter(function (x) { return x.trip === T0 && !/ship|load/i.test(x.kind) && !/cancel/i.test(x.status); }).sort(function (a, b) { return (a.assignedAt || 0) - (b.assignedAt || 0); });
+    var pe = (state.ev && state.ev.trips && state.ev.trips[T0]) || {};
+    var first = function (k) { var x = evs.filter(function (e) { return e.kind === k; }); return x.length ? x[0] : null; };
+    var yardE = first('yard'), samY = first('samyard'), stE = first('start'), dnE = first('done');
+    var arr = [yardE && yardE.at, samY && samY.at].filter(Boolean).sort()[0] || null;
+    var task = tk[tk.length - 1] || null;
+    var startAt = (stE && stE.at) || pe.off || (task && task.startedAt) || null, doneAt = (dnE && dnE.at) || pe.unl || (task && task.doneAt) || null;
+    var sb = startBy(t), items = [];
+    var add = function (at, cls, txt, sub) { if (at) items.push({ at: at, cls: cls, txt: txt, sub: sub || '' }); };
+    var d2 = function (v) { return typeof v === 'number' ? fmtTime(v) : String(v || '—'); };
+    evs.forEach(function (e) {
+      if (e.kind === 'eta') add(e.at, 'a', yqT('ETA на борді: ') + d2(e.from) + ' → ' + d2(e.to));
+      else if (e.kind === 'yard') add(e.at, 'b', yqT('На ярді (YARD на борді)'), e.from ? yqT('до цього ETA: ') + d2(e.from) : '');
+      else if (e.kind === 'mbr') add(e.at, 'a', 'Must be ready: ' + (e.from || '—') + ' → ' + (e.to || '—'));
+      else if (e.kind === 'sam') add(e.at, '', 'Samsara: ETA ' + d2(e.to), e.note);
+      else if (e.kind === 'samyard') add(e.at, 'b', yqT('Samsara: трак заїхав на ярд'), e.note);
+      else if (e.kind === 'start') add(e.at, 'b', 'OFFLOADING · ' + yqT('старт розвантаження'));
+      else if (e.kind === 'done') add(e.at, 'g', 'UNLOADED');
+      else if (e.kind === 'seen') add(e.at, '', yqT('З’явився на борді') + (e.to ? ' · ETA ' + d2(e.to) : ''));
+      else if (e.kind === 'st') add(e.at, '', yqT('Статус: ') + (e.from || '—') + ' → ' + (e.to || '—'));
+    });
+    tk.forEach(function (x) { add(x.assignedAt, '', yqT('Призначив ') + (x.by || '—') + (x.names ? ' → ' + x.names : '')); });
+    if (!stE && pe.off) add(pe.off, 'b', 'OFFLOADING · ' + yqT('старт розвантаження'), yqT('за сторінкою'));
+    if (!dnE && pe.unl) add(pe.unl, 'g', 'UNLOADED', yqT('за сторінкою'));
+    if (sb) add(sb, startAt && startAt > sb + 10 * 60000 ? 'r' : '', yqT('«Почати до»: треба було почати розвантаження'), t.ready ? yqT('від дедлайну ') + fmtTime(t.ready) : '');
+    items.sort(function (a, b) { return a.at - b.at; });
+    var queue = null; if (stE && stE.note) { try { queue = JSON.parse(stE.note); } catch (e) { queue = null; } }
+    /* the conclusion: arrival against «почати до», then the yard */
+    var why = '', late = startAt && sb ? startAt - sb : null;
+    if (!startAt) why = yqT('Час старту не зафіксовано — історія неповна.');
+    else if (sb == null) why = yqT('Дедлайну не було («почати до» немає). Почали ') + fmtTime(startAt) + (arr ? yqT(', через ') + hdur(Math.max(0, startAt - arr)) + yqT(' після прибуття') : '') + '.';
+    else if (late <= 10 * 60000) why = yqT('Розвантаження почали вчасно: ') + fmtTime(startAt) + yqT(', «почати до» ') + fmtTime(sb) + '.';
+    else if (arr && arr > sb - 10 * 60000) why = yqT('Трейлер приїхав на ярд ') + fmtTime(arr) + yqT(' — на ') + hdur(Math.max(0, arr - sb)) + yqT(' пізніше, ніж треба було почати (') + fmtTime(sb) + yqT('). Почали через ') + hdur(Math.max(0, startAt - arr)) + yqT(' після прибуття. Причина запізнення — прибуття.');
+    else if (arr) why = yqT('Трейлер був на ярді з ') + fmtTime(arr) + yqT(', «почати до» ') + fmtTime(sb) + yqT(', почали ') + fmtTime(startAt) + yqT(' — запізнення на складі ') + hdur(late) + '.';
+    else why = yqT('Почали на ') + hdur(late) + yqT(' пізніше «почати до» (') + fmtTime(sb) + yqT('); коли трейлер приїхав, не зафіксовано.');
+    if (queue) why += ' ' + (queue.length ? yqT('На ярді тоді чекали ще ') + queue.length + ': ' + queue.slice(0, 5).map(function (q) { return q[0] + (q[1] ? ' (' + q[1] + ')' : ''); }).join(', ') + (queue.length > 5 ? '…' : '') + '.' : yqT('Інших трейлерів на ярді тоді не було.'));
+    var tkk = truckOf(t);
+    return { t: t, trip: t.trip, unit: tkk.unit, truck: tkk.truck, pal: t.pallets, loads: t.ships.length, arr: arr, sb: sb, startAt: startAt, doneAt: doneAt, late: late, why: why, items: items, queue: queue, off: H.off, few: !evs.length };
+  }
+  function histText(M) {
+    var L = [M.trip + (M.unit ? ' · ' + yqT('трейлер') + ' ' + M.unit : '') + (M.truck ? ' · ' + yqT('трак ') + M.truck : ''), M.loads + yqT(' вант. · ') + M.pal + yqT(' пал.') + (M.doneAt ? yqT(' · розвантажено ') + fmtTime(M.doneAt) : ''), '', yqT('Висновок: ') + M.why, ''];
+    M.items.forEach(function (i) { L.push(fmtTime(i.at) + ' — ' + i.txt + (i.sub ? ' (' + i.sub + ')' : '')); });
+    if (M.queue && M.queue.length) { L.push(''); L.push(yqT('На ярді на момент старту:')); M.queue.forEach(function (q) { L.push('· ' + q[0] + (q[1] ? ' — Must be ready ' + q[1] : '')); }); }
+    return L.join('\n');
+  }
+  function histPdf(models) {
+    return getPdfLibs().then(function (jsPDF) {
+      var doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' });
+      doc.addFileToVFS('ptsn-r.ttf', PDF_FONT_R); doc.addFont('ptsn-r.ttf', 'PTSN', 'normal');
+      doc.addFileToVFS('ptsn-b.ttf', PDF_FONT_B); doc.addFont('ptsn-b.ttf', 'PTSN', 'bold');
+      var W = doc.internal.pageSize.getWidth(), Mg = 40;
+      models.forEach(function (M, n) {
+        if (n) doc.addPage();
+        var y = 50;
+        doc.setFont('PTSN', 'bold'); doc.setFontSize(18); doc.setTextColor(0, 0, 0); doc.text(yqT('Історія трейлера ') + M.trip, Mg, y); y += 18;
+        doc.setFont('PTSN', 'normal'); doc.setFontSize(10.5); doc.setTextColor(90, 90, 90);
+        doc.text([M.unit ? yqT('трейлер') + ' ' + M.unit : '', M.truck ? yqT('трак ') + M.truck : '', M.loads + yqT(' вант. · ') + M.pal + yqT(' пал.'), M.doneAt ? yqT('розвантажено ') + fmtTime(M.doneAt) : ''].filter(Boolean).join('   ·   '), Mg, y); y += 20;
+        doc.setTextColor(0, 0, 0); doc.setFont('PTSN', 'bold'); doc.setFontSize(11.5); doc.text(yqT('Висновок'), Mg, y); y += 14;
+        doc.setFont('PTSN', 'normal'); var wl = doc.splitTextToSize(M.why, W - 2 * Mg); doc.text(wl, Mg, y); y += wl.length * 14 + 8;
+        doc.autoTable({ startY: y, margin: { left: Mg, right: Mg }, head: [[yqT('Час'), yqT('Подія')]], body: M.items.map(function (i) { return [fmtTime(i.at), i.txt + (i.sub ? '\n' + i.sub : '')]; }),
+          styles: { font: 'PTSN', fontSize: 10, cellPadding: 4 }, headStyles: { font: 'PTSN', fontStyle: 'bold', fillColor: [235, 235, 235], textColor: 0 }, columnStyles: { 0: { cellWidth: 110 } } });
+        y = doc.lastAutoTable.finalY + 16;
+        if (M.queue && M.queue.length) {
+          doc.setFont('PTSN', 'bold'); doc.text(yqT('На ярді на момент старту'), Mg, y); y += 6;
+          doc.autoTable({ startY: y, margin: { left: Mg, right: Mg }, head: [[yqT('Трейлер'), 'Must be ready']], body: M.queue.map(function (q) { return [q[0], q[1] || '—']; }),
+            styles: { font: 'PTSN', fontSize: 10, cellPadding: 4 }, headStyles: { font: 'PTSN', fontStyle: 'bold', fillColor: [235, 235, 235], textColor: 0 } });
+        }
+        doc.setFontSize(8.5); doc.setTextColor(120, 120, 120); doc.text('Yard Queue · ' + fmtTime(Date.now()), Mg, doc.internal.pageSize.getHeight() - 24);
+      });
+      var nm = models.length === 1 ? 'history_' + models[0].trip + '.pdf' : 'history_' + models.length + '_trailers_' + todayStr() + '.pdf';
+      doc.save(nm);
+    });
+  }
+  function histShow(t) {
+    var old = document.querySelector('.yh-bd'); if (old) old.remove();
+    var bd = el('div', 'yh-bd'), card = el('div', 'yh-card');
+    bd.appendChild(card); document.body.appendChild(bd);
+    var close = function () { bd.classList.remove('on'); setTimeout(function () { bd.remove(); }, 200); document.removeEventListener('keydown', esc); };
+    var esc = function (e) { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc);
+    bd.addEventListener('click', function (e) { if (e.target === bd) close(); });
+    card.appendChild(el('div', 'yh-load', yqT('Читаю історію…')));
+    requestAnimationFrame(function () { bd.classList.add('on'); });
+    histLoad([t.trip]).then(function (H) {
+      var M = histModel(t, H); card.textContent = '';
+      var hd = el('div', 'yh-hd'), ti = el('div');
+      ti.appendChild(el('b', 'yh-trip', M.trip)); ti.appendChild(el('span', 'yh-sub', [M.unit ? yqT('трейлер') + ' ' + M.unit : '', M.truck ? yqT('трак ') + M.truck : ''].filter(Boolean).join(' · ')));
+      ti.appendChild(el('div', 'yh-sub', M.loads + yqT(' вант. · ') + M.pal + yqT(' пал.') + (M.doneAt ? yqT(' · розвантажено ') + fmtTime(M.doneAt) : '')));
+      hd.appendChild(ti);
+      var acts = el('div', 'yh-acts');
+      if (M.late != null) acts.appendChild(el('span', 'yh-tag ' + (M.late > 10 * 60000 ? 'hot' : 'ok'), M.late > 10 * 60000 ? yqT('запізнення ') + hdur(M.late) : yqT('вчасно')));
+      var cp = el('button', 'btn ghost sm', yqT('Копіювати')); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(histText(M)); } catch (e) {} cp.textContent = yqT('Скопійовано ✓'); setTimeout(function () { cp.textContent = yqT('Копіювати'); }, 1500); });
+      var pd = el('button', 'btn ghost sm', '⬇ PDF'); pd.type = 'button'; pd.addEventListener('click', function () { pd.disabled = true; histPdf([M]).catch(function () { alertMsg(); }).then(function () { pd.disabled = false; }); });
+      var x = el('button', 'yh-x', '×'); x.type = 'button'; x.setAttribute('aria-label', yqT('Закрити')); x.addEventListener('click', close);
+      acts.appendChild(cp); acts.appendChild(pd); acts.appendChild(x); hd.appendChild(acts); card.appendChild(hd);
+      card.appendChild(el('div', 'yh-why', M.why));
+      if (M.off || M.few) card.appendChild(el('div', 'yh-note', M.off ? yqT('Повна історія (ETA, YARD, черга) з’явиться після оновлення скрипта Yard Tasks. Зараз — лише те, що бачила сторінка.') : yqT('Історія збирається з 18.12: для старіших трейлерів є лише призначення і час розвантаження.')));
+      var tl = el('div', 'yh-tl');
+      M.items.forEach(function (i) { var r = el('div', 'yh-r'); r.appendChild(el('span', 'yh-t', fmtTime(i.at))); r.appendChild(el('i', 'yh-d ' + i.cls)); var tx = el('span', 'yh-e', i.txt); if (i.sub) tx.appendChild(el('small', null, i.sub)); r.appendChild(tx); tl.appendChild(r); });
+      if (!M.items.length) tl.appendChild(el('div', 'yh-note', yqT('Подій не знайдено.')));
+      card.appendChild(tl);
+      if (M.queue) {
+        var q = el('div', 'yh-q'); q.appendChild(el('div', 'yh-sub', yqT('На ярді на момент старту') + (M.startAt ? ' (' + fmtTime(M.startAt) + ')' : '')));
+        if (!M.queue.length) q.appendChild(el('div', 'yh-qr', yqT('інших трейлерів не було')));
+        M.queue.forEach(function (x2) { var r = el('div', 'yh-qr'); r.appendChild(el('b', null, x2[0])); r.appendChild(el('span', null, x2[1] ? 'Must be ready ' + x2[1] : yqT('без дедлайну'))); q.appendChild(r); });
+        card.appendChild(q);
+      }
+    });
+  }
+  window.YQ_HIST = { show: function (t) { histShow(t); }, model: histModel, text: histText };
+  function alertMsg() { var n = $('notice'); if (n) { n.textContent = ''; var m = el('div', 'msg warn'); m.appendChild(el('p', null, yqT('Не вдалося зробити PDF: не завантажилась бібліотека PDF, перевір інтернет і спробуй ще раз.'))); n.appendChild(m); } }
+  /* the bar over «Розвантажені трейлери» while some are ticked */
+  function histBar(all) {
+    var h = $('hDoneT'), bar = $('histBar');
+    if (!bar) { bar = el('div', 'yh-bar'); bar.id = 'histBar'; h.parentNode.insertBefore(bar, h.nextSibling); }
+    var ks = Object.keys(HSEL).filter(function (k) { return HSEL[k]; });
+    bar.textContent = ''; bar.hidden = !ks.length; if (!ks.length) return;
+    bar.appendChild(el('b', null, yqT('Вибрано: ') + ks.length));
+    var dl = el('button', 'btn sm', '⬇ ' + yqT('Скачати PDF')); dl.type = 'button';
+    dl.addEventListener('click', function () {
+      dl.disabled = true; dl.textContent = yqT('Готую PDF…');
+      var ts = ks.map(function (k) { return all.filter(function (t) { return t.trip.toUpperCase() === k; })[0]; }).filter(Boolean);
+      histLoad(ts.map(function (t) { return t.trip; })).then(function (H) { return histPdf(ts.map(function (t) { return histModel(t, H); })); })
+        .catch(function () { alertMsg(); }).then(function () { dl.disabled = false; dl.textContent = '⬇ ' + yqT('Скачати PDF'); });
+    });
+    var cl = el('button', 'btn ghost sm', yqT('Зняти вибір')); cl.type = 'button'; cl.addEventListener('click', function () { HSEL = {}; render(); });
+    bar.appendChild(dl); bar.appendChild(cl);
+  }
   function renderDone(all, inTerm) {
     var evT = (state.ev && state.ev.trips) || {}, evL = (state.ev && state.ev.loads) || {};
     var unlOf = function (t) { var r = evT[t.trip.toUpperCase()]; return r && r.unl ? r : null; };
     var ut = all.filter(function (t) { return t.unloaded && !t.noTrip && inTerm(t.trip); });
     dayBlocks($('doneT'), ut, function (t) { var r = unlOf(t); return r ? localDay(r.unl) : '~pre'; }, function (t) {
-      var li = el('li', 'card shipcard donecard ' + termCls(t));
+      var li = el('li', 'card shipcard donecard hcard ' + termCls(t) + (HSEL[t.trip.toUpperCase()] ? ' sel' : ''));
       var top = el('div', 'c-top');
+      /* a tick to put several into one PDF; a click anywhere else opens the history */
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'dn-sel'; cb.checked = !!HSEL[t.trip.toUpperCase()]; cb.title = yqT('Вибрати для PDF');
+      cb.addEventListener('click', function (e) { e.stopPropagation(); HSEL[t.trip.toUpperCase()] = cb.checked; li.classList.toggle('sel', cb.checked); histBar(all); });
+      top.appendChild(cb);
       top.appendChild(el('span', 'trailer tname', t.trip));
       top.appendChild(el('span', 'pal', t.pallets + yqT(' пал.')));
       li.appendChild(top);
@@ -5807,7 +5984,9 @@ window.YQ_TASKS = (function () {
       if (nLoaded) sum.push(nLoaded + yqT(' завантажено'));
       if (nStor) sum.push(nStor + yqT(' на стореджі'));
       if (nWait) sum.push(nWait + yqT(' чекає частину'));
-      li.appendChild(el('div', 'c-ft', sum.join(' · ')));
+      var ft = el('div', 'c-ft', sum.join(' · ')); ft.appendChild(el('span', 'dn-hist', yqT('Історія ›'))); li.appendChild(ft);
+      li.title = yqT('Клік — історія трейлера: чому цей, чому тоді');
+      li.addEventListener('click', function (e) { if (e.target.closest('input, a, button') || (window.getSelection && String(window.getSelection()).length)) return; histShow(t); });
       return li;
     }, yqT('Розвантажених трейлерів поки немає.'), {
       desc: true,
@@ -5843,6 +6022,7 @@ window.YQ_TASKS = (function () {
       title: function (d, n) { return d === '~pre' ? yqT('Раніше · час не зафіксовано') : dayTitle(d) + yqT(' — завантажено'); }
     });
     $('hDoneT').textContent = yqT('Розвантажені трейлери') + ' · ' + ut.length;
+    histBar(all);
     $('hDoneL').textContent = yqT('Завантажені вантажі') + ' · ' + ll.length;
     return ut.length;
   }
