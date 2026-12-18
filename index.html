@@ -2428,6 +2428,32 @@ body:not(.cx) .cxf-layer, body:not(.cx) .cxf-bd { display: none !important; }
 .donecard .dn-time { font-size: 12.5px; }
 .yh-ls { margin-left: auto; font-size: 12px; } .yh-ls.ok { color: var(--ok); } .yh-ls.wait { color: var(--warn); } .yh-ls.stor { color: var(--muted); }
 .yh-qr { flex-wrap: wrap; }
+
+/* consolidation board: four columns by readiness */
+.cx-board { display: grid; gap: 10px; align-items: start; transition: grid-template-columns .3s ease; }
+.cx-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cx-col.empty { opacity: .55; }
+.cx-colh { display: flex; align-items: baseline; gap: 6px; padding: 4px 4px 2px; border-bottom: 2px solid currentColor; font-size: 12.5px; }
+.cx-colh b { font-weight: 700; } .cx-colh span { margin-left: auto; font-weight: 700; }
+.cx-colh.g0 { color: var(--accent); } .cx-colh.g1 { color: var(--ok); } .cx-colh.g2 { color: var(--warn); } .cx-colh.g3 { color: var(--muted); }
+.cx-csep { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.cx-csep::after { content: ''; flex: 1; border-top: 1px dashed var(--line); }
+.cx-col.empty .cx-colh { white-space: nowrap; overflow: hidden; }
+/* compact tile on the board */
+.cx-board .cx-tile { padding: 8px 10px 7px 11px; gap: 5px; min-height: 0; }
+.cx-board .cx-tile .cx-top { grid-template-columns: 82px minmax(0, 1fr) auto !important; gap: 8px; }
+.cx-board .cx-tile .cx-tm { width: 82px; min-height: 0; padding: 4px 7px; }
+.cx-board .cx-tm b { white-space: nowrap; }
+.cx-board .cx-tm b { font-size: 14.5px; }
+.cx-board .cx-main { font-size: 13px; }
+.cx-board .cx-frow { min-height: 0; flex-wrap: wrap; }
+.cx-board .cx-foot { padding-top: 4px; }
+.cx-tile .cx-inbar { display: inline-flex; margin: 0 0 0 auto !important; padding: 0 !important; border: 0 !important; }
+.cx-tile.open .cx-missl { display: none; }
+.cx-tile.leave::after { content: 'можна лишити'; position: absolute; top: -8px; right: 10px; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--warn); color: #1a1200; }
+.cxf-layer .cx-lds { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+@media (max-width: 1099px) { .cx-board { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .cx-col.empty { display: none; } }
+@media (max-width: 640px) { .cx-board { grid-template-columns: minmax(0, 1fr) !important; } }
 </style>
 </head>
 <body>
@@ -8839,9 +8865,8 @@ window.YQ_TASKS = (function () {
   function chip(txt, cls) { return el('span', 'cx-b ' + cls, txt); }
   function capRow(c) {
     var r = el('div', 'cx-cap');
-    var sp = el('span', 'cx-capi' + (c.freeSp <= 0 ? ' full' : ''), c.spots + '/' + 30 + T(' сп'));
     var wl = el('span', 'cx-capi' + (c.freeW < 1500 ? ' hot' : c.freeW < 5000 ? ' mid' : ''), kN(c.w) + '/' + kN(c.maxW) + ' lbs');
-    r.appendChild(sp); r.appendChild(wl);
+    r.appendChild(wl);
     if (c.util && parseFloat(c.util) > 0) { var uv = parseFloat(String(c.util).replace(',', '.')); r.appendChild(el('span', 'cx-capi', /%/.test(c.util) ? c.util : uv <= 1.5 ? Math.round(uv * 100) + '%' : c.util)); }
     if (c.freeSp > 0 && c.freeW >= 1500) r.appendChild(el('span', 'cx-free', T('вільно ') + c.freeSp + T(' сп / ') + kN(c.freeW)));
     else if (c.freeSp > 0) r.appendChild(el('span', 'cx-free hot', T('⚖ по вазі повний')));
@@ -8969,6 +8994,9 @@ window.YQ_TASKS = (function () {
      who loads + the next step, «вантажі ⌄»; opens down in its own place */
   function tile(it, now) {
     var c = it.c, t = it.t || (c && c.trip2), bad = issues(it, now), key = it.key || keyOf(it), open = !!OPEN[key];
+    /* «no driver» is shown once, as the chip — not as the main problem as well */
+    var noDrvC = c && c.kind !== 'I' && !(t && t.truck) && !(c.truckRaw);
+    if (noDrvC) bad = bad.filter(function (x) { return !/на 3\.2 не вказано трак|час виїзду невідомий/.test(x); });
     var ms = mainState(it, c, bad, now), lvl = ms.lv;
     var box = el('div', 'cx-tile ' + tc(c ? c.code : t.code) + ' lv-' + lvl + (open ? ' open' : ''));
     box.id = key;
@@ -8984,6 +9012,7 @@ window.YQ_TASKS = (function () {
     if (it.d && !(c && c.done)) top.appendChild(el('span', 'cx-left' + (it.d < now ? ' hot' : it.d - now < 4 * HOUR ? ' warn' : ''), left(it.d - now)));
     var mbn = c ? msgBtn(c) : null; if (mbn) top.appendChild(mbn);
     if (critOf(it, now)) box.classList.add('crit');
+    if (it.canLeave) box.classList.add('leave');
     box.appendChild(top);
     /* the main state: big, coloured */
     var ml = el('div', 'cx-main lv-' + ms.lv); if (ms.all) ml.title = ms.all; ml.appendChild(icon(ms.ic)); ml.appendChild(el('b', null, ms.txt)); if (ms.sub) ml.appendChild(el('span', null, ms.sub));
@@ -8992,6 +9021,7 @@ window.YQ_TASKS = (function () {
     /* facts: truck in bold, the trailer (or a clear «не вказано» for the consolidator), driver, cargo */
     var facts = el('div', 'cx-facts'), f1 = el('div', 'cx-frow'), f2 = el('div', 'cx-frow'), f3 = el('div', 'cx-frow');
     facts.appendChild(f1); facts.appendChild(f2); facts.appendChild(f3);
+    var dropEmpty = function () { [f1, f2, f3].forEach(function (f) { if (!f.childNodes.length) f.remove(); }); };
     var truck = t ? t.truck : (c && c.truckRaw ? String(c.truckRaw).split(/\s+/)[0] : '');
     if (c && c.kind === 'I') {
       var kc = el('span', 'cx-chip2 cx-kont'); kc.appendChild(el('b', null, T('Контейнер')));
@@ -9020,8 +9050,9 @@ window.YQ_TASKS = (function () {
       var bar = el('div', 'tk-acts-row tk-bottom cx-bar'), took = false;
       if (window.YQ_TASKS && YQ_TASKS.consRow) { try { took = YQ_TASKS.consRow(c, f3, bar); } catch (e) { took = false; } }
       if (!took) f3.appendChild(copyChip('', c.by ? c.by : T('Людину не призначено'), c.by ? 'soft' : 'miss'));
-      if (bar.childNodes.length) box.appendChild(bar);
+      if (bar.childNodes.length) { bar.classList.add('cx-inbar'); f3.appendChild(bar); } /* the assign button sits in the same row as the person */
     }
+    dropEmpty();
     /* the foot: board status + «вантажі ⌄» */
     var foot = el('div', 'cx-foot');
     var offN = it.dl && it.d && it.dl < it.d - 60000 ? ((window.YQ_IS_OFF && YQ_IS_OFF(it.d) ? T('вихідний') : T('немає зміни')) + T(' · до ') + dayLbl(it.dl, now) + ' ' + hhmm(it.dl) + ' · ') : '';
@@ -9034,7 +9065,7 @@ window.YQ_TASKS = (function () {
       more = el('div', 'cx-more');
       if (c && !c.done) more.appendChild(capRow(c));
       if (c && c.kind === 'I' && c.arrive) more.appendChild(el('div', 'cx-drv', T('прибуття на рейл ') + dayLbl(c.arrive, now) + T(' · доставка не раніше наступного дня')));
-      if (bad.length) { var w = el('div', 'cx-bad'); bad.forEach(function (x) { w.appendChild(el('div', null, '⚠ ' + x.replace(/^[A-Z0-9-]+(\s[0-9:]+\s?[AP]?M?)?(: | · )/, ''))); }); more.appendChild(w); }
+      if (bad.length > 1) { var w = el('div', 'cx-bad'); bad.slice(1).forEach(function (x) { w.appendChild(el('div', null, '⚠ ' + x.replace(/^[A-Z0-9-]+(\s[0-9:]+\s?[AP]?M?)?(: | · )/, ''))); }); more.appendChild(w); }
       if (c && c.loads.length) {
         var acts = el('div', 'cx-ldacts');
         acts.appendChild(copyTxt(el('span', 'cx-lbtn', T('копіювати всі PRO')), c.loads.map(function (o) { return o.pro; }).join('\n')));
@@ -9869,7 +9900,7 @@ window.YQ_TASKS = (function () {
       window.addEventListener('resize', function () { if (cur) place(); });
     }
     function geo(r) {
-      var vw = document.documentElement.clientWidth, w = Math.min(vw - 2 * M0, Math.max(r.width * 2 + 8, Math.min(Math.round(vw * 0.74), 1240)));
+      var vw = document.documentElement.clientWidth, w = Math.min(vw - 2 * M0, Math.max(r.width * 2 + 10, 600), 760);
       var c = r.left + r.width / 2, x = c < vw / 3 ? r.left : c > vw * 2 / 3 ? r.right - w : c - w / 2;
       if (x + w > vw - M0) x = vw - M0 - w; if (x < M0) x = M0;
       return { x: x + window.scrollX, y: Math.max(r.top, M0) + window.scrollY, w: w };
@@ -10192,42 +10223,39 @@ window.YQ_TASKS = (function () {
     if (prevCtl) dtlMorph(prevCtl, dtl, CSORT);
     setTimeout(function () { hs.place(hChanged ? hFrom : HORIZON, false); ss.place(sChanged ? sFrom : CSORT, false); requestAnimationFrame(function () { if (hChanged) hs.place(HORIZON, true); if (sChanged) ss.place(CSORT, true); }); }, 0);
     var vk = {}; viewF.forEach(function (it) { vk[it.key] = 1; });
-    var grid = el('div', 'cx-grid'), any = false, bareAll = [];
+    /* every consolidation of the horizon in the plan's order, with its shift; then the later ones */
+    var ord = [], leaveAll = [], ix0 = 0;
     plan.forEach(function (P, i) {
-      var sh = shifts[i], list = P.cons.filter(function (it) { return vk[it.key] && !placed[it.key]; });
-      list.forEach(function (it) { placed[it.key] = 1; });
-      if (!list.length) return;
-      var bareL = list.filter(function (x) { return !x.c; }); list = list.filter(function (x) { return x.c; });
-      bareAll = bareAll.concat(bareL);
-      if (!list.length) return;
-      var sep = el('div', 'cx-sep' + (P.red ? ' hot' : ''));
-      sep.appendChild(el('b', null, (sh.icon ? sh.icon + ' ' : '') + sh.name + ' · ' + dayLbl(sh.s, now) + ' ' + hhmm(sh.s) + '–' + hhmm(sh.e)));
-      var nm = function (x) { return x.c ? tripTxt(x.c.trip) : x.t.truck; };
-      var leaveL = list.filter(function (x) { return x.canLeave; }), mustL = list.filter(function (x) { return !x.canLeave; });
-      var mustN = mustL.length;
-      sep.appendChild(el('span', null, (list.length ? list.length + ' ' + (list.length === 1 ? T('трейлер') : list.length < 5 ? T('трейлери') : T('трейлерів')) : T('консолідацій немає'))));
-      var nxs = shifts[i + 1];
-      if (nxs && nxs.s - sh.e >= 12 * HOUR) sep.appendChild(el('span', 'cx-sepn hot', T('далі вихідний: до ') + T(WDS[nxs.s.getDay()]) + ' ' + hhmm(nxs.s) + T(' змін немає — усе, що виїжджає до того, треба завантажити в цю зміну')));
-      /* only when people are short: the least-risk ones that could go to the next shift; otherwise nothing is offered */
-      var nx = shifts[i + 1], nxStart = nx ? new Date(effStart(nx)) : null;
-      grid.appendChild(sep);
-      mustL.forEach(function (it, ix) { it.g = readyG(it.c); it.ix = ix; });
-      mustL.sort(function (a, b) { return a.g - b.g || a.ix - b.ix; });
-      var qn = 0; mustL.concat(leaveL).forEach(function (it) { it.qn = ++qn; });
-      var lastG = -1;
-      mustL.forEach(function (it) {
-        if (it.g !== lastG && it.g < 9) { lastG = it.g; var gl = el('div', 'cx-gl g' + it.g); gl.appendChild(el('b', null, T(GNAME[it.g]))); gl.appendChild(el('span', null, String(mustL.filter(function (x) { return x.g === it.g; }).length))); grid.appendChild(gl); }
-        var tl = tile(it, now); tl.dataset.g = it.g; grid.appendChild(tl); any = true;
-      });
-      if (leaveL.length) {
-        var tieTxt = P.tie && P.tie.length ? T(' · з однаковим часом можна лише один з: ') + leaveL.concat(P.tie).filter(function (x) { return P.tie.some(function (y) { return y.d - x.d === 0; }); }).map(nm).join(', ') : '';
-        grid.appendChild(el('div', 'cx-sub hot', T('Не встигаєте все. Якщо не можете додати людей, можна лишити: ') + nx.name.toLowerCase() + T(' реально почне о ') + hhmm(nxStart) + tieTxt));
-        leaveL.forEach(function (it) { grid.appendChild(tile(it, now)); any = true; });
-      }
+      var sh = shifts[i], list = P.cons.filter(function (it) { return vk[it.key] && !placed[it.key] && it.c; });
+      list.forEach(function (it) { placed[it.key] = 1; it.sh = sh; it.ix = ix0++; ord.push(it); if (it.canLeave) leaveAll.push(it); });
     });
-    if (any) cont.appendChild(grid); else cont.appendChild(el('p', 'cx-empty', CDF === 'all' ? T('У цьому горизонті консолідацій на завантаження немає.') : T('Нічого немає.')));
-    var rest = viewF.filter(function (it) { return !placed[it.key] && it.c; });
-    if (rest.length) { cont.appendChild(el('h3', 'cx-h3', T('Далі, поза шкалою'))); var gr = el('div', 'cx-grid'); rest.forEach(function (it) { gr.appendChild(tile(it, now)); }); cont.appendChild(gr); }
+    viewF.filter(function (it) { return !placed[it.key] && it.c; }).forEach(function (it) { placed[it.key] = 1; it.sh = null; it.ix = ix0++; ord.push(it); });
+    ord.forEach(function (it) { it.g = readyG(it.c); });
+    var qn = 0; ord.slice().sort(function (a, b) { return a.g - b.g || a.ix - b.ix; }).forEach(function (it) { it.qn = ++qn; });
+    if (leaveAll.length) {
+      var nx0 = leaveAll[0].sh ? shifts[shifts.indexOf(leaveAll[0].sh) + 1] : null;
+      cont.appendChild(el('div', 'cx-sub hot', T('Не встигаєте все. Якщо не можете додати людей, можна лишити наступній зміні: ') + leaveAll.map(function (x) { return short(x.c.trip); }).join(', ') + (nx0 ? T(' — ') + nx0.name.toLowerCase() + T(' реально почне о ') + hhmm(new Date(effStart(nx0))) : '') + T(' (позначені на плашках)')));
+    }
+    if (!ord.length) cont.appendChild(el('p', 'cx-empty', CDF === 'all' ? T('У цьому горизонті консолідацій на завантаження немає.') : T('Нічого немає.')));
+    else {
+      var board = el('div', 'cx-board'), cols = [0, 1, 2, 3].map(function (g) { return ord.filter(function (it) { return it.g === g; }); });
+      board.style.gridTemplateColumns = cols.map(function (l) { return l.length ? 'minmax(0, 1fr)' : '96px'; }).join(' ');
+      if (CDF !== 'all') board.style.gridTemplateColumns = cols.map(function (l) { return l.length ? 'minmax(0, 1fr)' : '0px'; }).join(' ');
+      cols.forEach(function (l, g) {
+        var col = el('div', 'cx-col g' + g + (l.length ? '' : ' empty')), hd = el('div', 'cx-colh g' + g);
+        hd.appendChild(el('b', null, T(GNAME[g]))); hd.appendChild(el('span', null, String(l.length))); col.appendChild(hd);
+        var lastSh;
+        l.forEach(function (it) {
+          if (it.sh !== lastSh) {
+            if (lastSh !== undefined || (it.sh && it.sh.s > now)) col.appendChild(el('div', 'cx-csep', it.sh ? (it.sh.icon ? it.sh.icon + ' ' : '') + it.sh.name.toLowerCase() + ' · ' + T('з ') + hhmm(it.sh.s) + (it.sh.s.getDate() !== now.getDate() ? ' ' + T(WDS[it.sh.s.getDay()]) : '') : T('пізніше, поза шкалою')));
+            lastSh = it.sh;
+          }
+          var tl = tile(it, now); tl.dataset.g = g; col.appendChild(tl);
+        });
+        board.appendChild(col);
+      });
+      cont.appendChild(board);
+    }
     floatOpen();
   }
   /* the number of consolidation problems on the «Консолідація» switch, seen from either process */
