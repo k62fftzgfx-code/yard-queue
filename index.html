@@ -2454,6 +2454,43 @@ body:not(.cx) .cxf-layer, body:not(.cx) .cxf-bd { display: none !important; }
 .cxf-layer .cx-lds { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 @media (max-width: 1099px) { .cx-board { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .cx-col.empty { display: none; } }
 @media (max-width: 640px) { .cx-board { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* compact board tile: one height for all */
+.cx-board .cx-btile { height: 162px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: 5px; padding: 8px 11px 7px 12px; cursor: pointer; }
+.cx-board .yqf-ph.cx-ph { height: 162px !important; min-height: 0; }
+.cb-r1 { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.cb-r1 .cx-qn { flex: none; }
+.cb-trip { border: 0; background: none; padding: 0; color: inherit; font: 700 15px var(--font-body); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-trip:hover { color: var(--accent); }
+.cb-r1 .cx-msgb { margin-left: auto; }
+.cb-r2 { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; }
+.cb-r2 .cx-lane { flex: none; }
+.cb-dep { margin-left: auto; display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; color: var(--fg); }
+.cb-dep .ti { font-size: 13px; color: var(--muted); align-self: center; }
+.cb-dep b { font-weight: 700; font-size: 12.5px; } .cb-dep small { color: var(--muted); font-size: 11px; }
+.cb-dep.hot, .cb-dep.hot b, .cb-dep.hot .ti { color: var(--hot); }
+.cx-btile .cx-main { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cb-r4 { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+.cb-r4 > * { flex: none; } .cb-r4 .cx-chip2 { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-r4 .cx-inbar { margin-left: auto !important; }
+.cx-nodrv .ti { font-size: 13px; vertical-align: -2px; }
+.cb-r5 { margin-top: auto; display: flex; align-items: center; gap: 8px; border-top: 1px dashed color-mix(in srgb, var(--line) 80%, transparent); padding-top: 5px; font-size: 11.5px; color: var(--muted); min-width: 0; }
+.cb-lds { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--accent); font: 600 11.5px var(--font-body); cursor: pointer; }
+.cb-lds .ti { font-size: 13px; } .cb-lds .ti-chevron-down { transition: transform .2s; } .cb-lds.on .ti-chevron-down { transform: rotate(180deg); }
+.cb-cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cb-cap b { font-weight: 600; color: var(--fg); } .cb-cap b.over { color: var(--hot); }
+.cb-st { margin-left: auto; white-space: nowrap; font-size: 11px; }
+/* the loads pop-up */
+.cx-ldpop { position: absolute; z-index: 95; padding: 10px 12px 9px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); -webkit-backdrop-filter: blur(var(--gblur, 12px)); backdrop-filter: blur(var(--gblur, 12px)); box-shadow: 0 14px 34px rgba(0,0,0,.4); color: var(--fg); font-size: 12.5px; animation: cx-ldin .18s ease; }
+.cx-ldpop::before { content: ''; position: absolute; top: -7px; left: calc(var(--ax, 30px) - 6px); width: 12px; height: 12px; background: var(--surface); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+@keyframes cx-ldin { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+.cx-ldph { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; } .cx-ldph b { font-weight: 700; }
+.cx-ldx { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 15px; }
+.cx-ldr { display: grid; grid-template-columns: 76px 46px 64px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--line); }
+.cx-ldr .cx-cp { color: var(--warn); font-weight: 700; } .cx-ldn, .cx-ldw { color: var(--muted); font-size: 12px; }
+.cx-lds2 { font-size: 12px; } .cx-lds2 .ti { font-size: 13px; vertical-align: -2px; } .cx-lds2.ok { color: var(--ok); } .cx-lds2.near { color: var(--warn); } .cx-lds2.wait { color: var(--muted); }
+.cx-lds2 .cx-tag { margin-left: 5px; }
+.cx-ldpf { display: flex; gap: 12px; align-items: center; border-top: 1px solid var(--line); padding-top: 7px; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+.cx-lnk2 { border: 0; background: none; padding: 0; color: var(--accent); font: 600 11.5px var(--font-body); cursor: pointer; }
 </style>
 </head>
 <body>
@@ -9079,7 +9116,7 @@ window.YQ_TASKS = (function () {
     if (open) build();
     /* opening floats the tile over the grid (only one at a time); closing shrinks it back first */
     var setOpen = function (v, user) {
-      if (!v && cxF.isOn(box)) { OPEN[key] = false; cxF.close(box, !!user, function () { applyOpen(false, user); }); return; }
+      if (!v && cxF.isOn(box)) { OPEN[key] = false; cxF.close(box, !!user, function () { applyOpen(false, user); if (box.closest('.cx-board')) { render._bodySig = ''; render(); } }); return; }
       if (v) Object.keys(OPEN).forEach(function (k) { if (k !== key) OPEN[k] = false; });
       applyOpen(v, user);
       if (v && box.isConnected) cxF.open(box, !!user, function (anim) { setOpen(false, anim); });
@@ -9100,6 +9137,88 @@ window.YQ_TASKS = (function () {
     box.addEventListener('click', tog);
     top.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!OPEN[key], true); } });
     top.setAttribute('aria-expanded', open ? 'true' : 'false');
+    return box;
+  }
+  /* ── the compact tile on the board: one height for all; the loads in a pop-up; a click on the trip opens the full card ── */
+  function loadsPop(btn, c, it, openFull) {
+    var old = document.querySelector('.cx-ldpop'); if (old) { var same = old._b === btn; old.remove(); btn.classList.remove('on'); if (same) return; }
+    var pop = el('div', 'cx-ldpop'); pop._b = btn; btn.classList.add('on');
+    pop.addEventListener('click', function (e) { e.stopPropagation(); });
+    var hd = el('div', 'cx-ldph'); hd.appendChild(icon('package')); hd.appendChild(el('b', null, T('Вантажі') + ' · ' + fmtN(c.w) + ' / ' + fmtN(c.maxW) + ' lbs'));
+    var x = el('button', 'cx-ldx'); x.type = 'button'; x.appendChild(icon('x')); x.setAttribute('aria-label', T('Закрити')); x.addEventListener('click', function () { pop.remove(); btn.classList.remove('on'); }); hd.appendChild(x);
+    pop.appendChild(hd);
+    c.loads.slice().sort(function (a, b) { return (a.ls.yd ? 1 : 0) - (b.ls.yd ? 1 : 0) || (a.ls.rank || 9) - (b.ls.rank || 9); }).forEach(function (o) {
+      var r = el('div', 'cx-ldr');
+      r.appendChild(copyTxt(el('b', 'cx-cp', o.pro), o.pro));
+      r.appendChild(el('span', 'cx-ldn', (o.left || o.bkd || 0) + T(' пал.')));
+      r.appendChild(el('span', 'cx-ldw', o.wt ? fmtN(o.wt) + ' lb' : '—'));
+      var st = el('span', 'cx-lds2 ' + (o.ls.yd ? 'ok' : o.ls.toYd ? 'near' : 'wait'));
+      st.appendChild(icon(o.ls.yd ? 'check' : o.ls.toYd ? 'truck' : 'clock'));
+      st.appendChild(document.createTextNode(' ' + (o.ls.yd ? T('на ярді') : stageTxt(o.ls, new Date()))));
+      if (o.must) st.appendChild(el('span', 'cx-tag hot', 'MUST GO'));
+      var seg2 = String(o.net || '').toUpperCase().split('-').map(function (q) { return q.trim(); }).filter(Boolean), trn = seg2.slice(1, -1).filter(function (q) { return /^(PHX|DEN)$/.test(q); })[0];
+      if (trn) st.appendChild(el('span', 'cx-tag', trn + T(' → тейл')));
+      r.appendChild(st);
+      pop.appendChild(r);
+    });
+    var ft = el('div', 'cx-ldpf'), tt = c.trip2;
+    ft.appendChild(el('span', null, tt && tt.trailer ? T('Трейлер ') + tt.trailer : T('Трейлер не вказано')));
+    var op = el('button', 'cx-lnk2', T('Відкрити картку ›')); op.type = 'button'; op.addEventListener('click', function () { pop.remove(); btn.classList.remove('on'); openFull(); }); ft.appendChild(op);
+    if (c.wait) ft.appendChild(copyTxt(el('button', 'cx-lnk2', T('Запит ETA')), function () { return etaMsg(c); }));
+    pop.appendChild(ft);
+    document.body.appendChild(pop);
+    var rr = btn.getBoundingClientRect(), w = Math.min(400, window.innerWidth - 24);
+    pop.style.width = w + 'px'; pop.style.left = (Math.min(Math.max(12, rr.left - 10), window.innerWidth - w - 12) + window.scrollX) + 'px'; pop.style.top = (rr.bottom + 8 + window.scrollY) + 'px';
+    pop.style.setProperty('--ax', Math.max(14, rr.left + rr.width / 2 - (parseFloat(pop.style.left) - window.scrollX)) + 'px');
+    setTimeout(function () { document.addEventListener('click', function off(e) { if (!pop.isConnected) { document.removeEventListener('click', off); return; } if (e.target.closest('.cx-ldpop')) return; pop.remove(); btn.classList.remove('on'); document.removeEventListener('click', off); }); }, 0);
+  }
+  function boardTile(it, now) {
+    var c = it.c, t = c.trip2, key = it.key || keyOf(it), bad = issues(it, now);
+    var noDrv = c.kind !== 'I' && !(t && t.truck) && !c.truckRaw;
+    if (noDrv) bad = bad.filter(function (x) { return !/на 3\.2 не вказано трак|час виїзду невідомий/.test(x); });
+    var ms = mainState(it, c, bad, now);
+    var box = el('div', 'cx-tile cx-btile ' + tc(c.code) + ' lv-' + ms.lv + (critOf(it, now) ? ' crit' : '') + (it.canLeave ? ' leave' : ''));
+    box.id = key;
+    var openFull = function () { Object.keys(OPEN).forEach(function (k) { OPEN[k] = false; }); OPEN[key] = true; render._bodySig = ''; render(); };
+    /* 1: number · trip · messages */
+    var r1 = el('div', 'cb-r1');
+    if (it.qn) r1.appendChild(el('span', 'cx-qn', String(it.qn)));
+    var tb = el('button', 'cb-trip', tripTxt(c.trip)); tb.type = 'button'; tb.title = T('Відкрити картку'); tb.addEventListener('click', function (e) { e.stopPropagation(); openFull(); }); r1.appendChild(tb);
+    var mb = msgBtn(c); if (mb) r1.appendChild(mb);
+    box.appendChild(r1);
+    /* 2: lane · departure (the order in a column goes by it) */
+    var r2 = el('div', 'cb-r2');
+    r2.appendChild(el('span', 'cx-lane', (c.kind === 'I' ? T('контейнер → ') : T('хайвей → ')) + laneName(c)));
+    var dl = c.kind === 'I' ? contReady(c) : it.d, dp = el('span', 'cb-dep' + (dl && dl - now < H2 ? ' hot' : ''));
+    dp.appendChild(icon('clock'));
+    if (dl) { dp.appendChild(el('b', null, (c.kind === 'I' ? T('готовий до ') : T('виїзд ')) + hhmm(dl) + (dl.getDate() !== now.getDate() ? ' ' + T(WDS[dl.getDay()]) : ''))); dp.appendChild(el('small', null, left(dl - now))); }
+    else dp.appendChild(el('b', null, T('час невідомий')));
+    r2.appendChild(dp); box.appendChild(r2);
+    /* 3: the state, big */
+    var r3 = el('div', 'cx-main lv-' + ms.lv); if (ms.all) r3.title = ms.all; r3.appendChild(icon(ms.ic)); r3.appendChild(el('b', null, ms.txt)); if (ms.sub) r3.appendChild(el('span', null, ms.sub));
+    box.appendChild(r3);
+    /* 4: driver (or «no driver») · who loads · + person */
+    var r4 = el('div', 'cb-r4');
+    if (noDrv) { var nd = el('span', 'cx-nodrv'); nd.appendChild(icon('user-question')); nd.appendChild(document.createTextNode(' ' + T('Немає водія — спитай диспетчера'))); r4.appendChild(nd); }
+    else if (t) r4.appendChild(copyChip('', (t.truck || '') + (t.drivers ? ' · ' + t.drivers.split(/[\/&,]/)[0].trim() : ''), 'soft'));
+    else if (c.kind === 'I') r4.appendChild(copyChip('', T('Контейнер'), 'soft'));
+    if (!c.done) {
+      var bar = el('div', 'tk-acts-row cx-inbar'), took = false;
+      if (window.YQ_TASKS && YQ_TASKS.consRow) { try { took = YQ_TASKS.consRow(c, r4, bar); } catch (e) { took = false; } }
+      if (!took && c.by) r4.appendChild(copyChip('', c.by, 'soft'));
+      if (bar.childNodes.length) r4.appendChild(bar);
+    }
+    box.appendChild(r4);
+    /* 5: loads · on the yard · spots · board status */
+    var r5 = el('div', 'cb-r5');
+    var lb = el('button', 'cb-lds'); lb.type = 'button'; lb.appendChild(icon('package')); lb.appendChild(document.createTextNode(' ' + T('Вантажі') + ' (' + c.loads.length + ')')); lb.appendChild(icon('chevron-down'));
+    lb.addEventListener('click', function (e) { e.stopPropagation(); loadsPop(lb, c, it, openFull); });
+    r5.appendChild(lb);
+    var nOn = c.loads.length - c.wait, sp = el('span', 'cb-cap'); sp.appendChild(document.createTextNode(nOn + T(' з ') + c.loads.length + T(' на ярді') + ' · '));
+    sp.appendChild(el('b', c.spots > SPOTS ? 'over' : '', (Math.round(c.spots * 10) / 10) + '/' + SPOTS + T(' сп'))); r5.appendChild(sp);
+    r5.appendChild(el('span', 'cb-st', '3.2: ' + stTxt(c.st)));
+    box.appendChild(r5);
+    box.addEventListener('click', function (e) { if (e.target.closest('button, a, input, select, .cx-chip2, .tk-acts-row')) return; if (window.getSelection && String(window.getSelection()).length) return; openFull(); });
     return box;
   }
   function poolTile(o, now) {
@@ -10250,7 +10369,7 @@ window.YQ_TASKS = (function () {
             if (lastSh !== undefined || (it.sh && it.sh.s > now)) col.appendChild(el('div', 'cx-csep', it.sh ? (it.sh.icon ? it.sh.icon + ' ' : '') + it.sh.name.toLowerCase() + ' · ' + T('з ') + hhmm(it.sh.s) + (it.sh.s.getDate() !== now.getDate() ? ' ' + T(WDS[it.sh.s.getDay()]) : '') : T('пізніше, поза шкалою')));
             lastSh = it.sh;
           }
-          var tl = tile(it, now); tl.dataset.g = g; col.appendChild(tl);
+          var tl = OPEN[it.key || keyOf(it)] ? tile(it, now) : boardTile(it, now); tl.dataset.g = g; col.appendChild(tl);
         });
         board.appendChild(col);
       });
