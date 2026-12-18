@@ -2366,17 +2366,25 @@ body:not(.cx) .cxf-layer, body:not(.cx) .cxf-bd { display: none !important; }
 .stickybar .cx-offp { top: calc(100% + 8px); left: auto; right: 0; }
 .cx-offd:disabled { cursor: default; opacity: .85; }
 @media (max-width: 1199px) {
-  .stickybar #filterRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-  .stickybar #filterRow > #days { order: 1; flex: 1 1 auto; min-width: 0; }
-  .stickybar #filterRow > #offSlot { order: 2; }
-  .stickybar #filterRow > #stats { order: 3; }
-  .stickybar #filterRow > #dfRow { order: 4; flex: 1 1 100% !important; width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap !important; padding: 2px 0 2px !important; border-left: 0 !important; margin: 0 !important; gap: 14px !important; }
+  /* two rows: search + tabs; then lanes · status filters (scroll sideways if they don't fit) · 📅 · ⚠ */
+  .stickybar #filterRow { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+  .stickybar #filterRow > #days { order: 1; flex: none; overflow: visible; flex-wrap: nowrap !important; }
+  .stickybar #filterRow > #dfRow { order: 2; flex: 1 1 auto !important; min-width: 0; width: auto; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap !important; gap: 12px !important; padding: 2px 4px 2px 10px !important; margin: 0 !important;
+    -webkit-mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
   .stickybar #filterRow > #dfRow::-webkit-scrollbar { display: none; }
-  .stickybar #dfRow .dft { flex: none; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 4px; }
+  .stickybar #filterRow > #dfRow[hidden] { display: none; }
+  .stickybar #filterRow > #offSlot { order: 3; margin-left: auto; }
+  .stickybar #filterRow > #stats { order: 4; flex: none; }
+  .stickybar #dfRow .dft { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
   .stickybar #dfRow .dft .dfb { position: static !important; transform: none !important; margin: 0 !important; height: 17px; min-width: 17px; line-height: 17px; font-size: 10.5px; }
-  .stickybar #days { overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap !important; }
-  .stickybar #days::-webkit-scrollbar { display: none; }
-  .stickybar #days .chip { flex: none; }
+  .stickybar #days .chip { flex: none; padding: 0 9px; }
+  .stickybar .cx-offb .off-w { display: none; }
+  .stickybar .cx-offb { padding: 0 10px; }
+}
+@media (max-width: 760px) {
+  .stickybar #filterRow { flex-wrap: wrap; }
+  .stickybar #filterRow > #days { flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+  .stickybar #filterRow > #dfRow { order: 5; flex: 1 1 100% !important; padding-left: 0 !important; border-left: 0 !important; }
 }
 </style>
 </head>
@@ -8899,7 +8907,7 @@ window.YQ_TASKS = (function () {
   function offBtn(now) {
     var wrap = el('div', 'cx-offw'), b = el('button', 'cx-chip cx-offb'), soon = [];
     for (var i = 0; i < 21; i++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); if (window.YQ_IS_OFF && YQ_IS_OFF(d)) soon.push(d); }
-    b.type = 'button'; b.textContent = '📅 ' + (soon.length ? T('вихідний ') + T(WDS[soon[0].getDay()]) + ' ' + ('0' + soon[0].getDate()).slice(-2) + '.' + ('0' + (soon[0].getMonth() + 1)).slice(-2) : T('вихідні'));
+    b.type = 'button'; b.textContent = '📅 '; if (soon.length) { b.appendChild(el('span', 'off-w', T('вихідний '))); b.appendChild(document.createTextNode(T(WDS[soon[0].getDay()]) + ' ' + ('0' + soon[0].getDate()).slice(-2) + '.' + ('0' + (soon[0].getMonth() + 1)).slice(-2))); } else b.appendChild(document.createTextNode(T('вихідні')));
     b.title = T('Дні без змін: державні свята (New Year, Memorial, 4 July, Labor, Thanksgiving, Christmas) + додані вручну');
     var pop = el('div', 'cx-offp'); pop.hidden = !OFFOPEN;
     var ro = window.YQ_OFF_CAN === false;
