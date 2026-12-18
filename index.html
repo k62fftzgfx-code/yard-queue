@@ -2572,6 +2572,17 @@ span.tk-pi { cursor: default; }
 .cx-dn .c-ft { font-size: 12px; color: var(--muted); }
 
 .yh-tag.grey { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); } .yh-tag.wa { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+
+/* «what this shift did» strip */
+.yq-sstrip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ok) 40%, var(--line)); background: color-mix(in srgb, var(--ok) 8%, var(--surface)); font-size: 13px; margin-bottom: 10px; }
+.yq-sstrip[hidden] { display: none; }
+.yq-ssh b { color: var(--ok); font-weight: 700; } .yq-ssh span { color: var(--muted); }
+.yq-ssl { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.yq-ssi { display: inline-flex; gap: 6px; align-items: baseline; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 12px var(--font-body); cursor: pointer; }
+.yq-ssi b { font-weight: 700; } .yq-ssi span { color: var(--muted); } .yq-ssi:hover { border-color: var(--accent); }
+.yq-ssc { height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: 600 12px var(--font-body); cursor: pointer; margin-left: auto; }
+.yq-ssc:hover { border-color: var(--accent); color: var(--accent); }
+.cx-dnh { margin: 14px 0 8px; display: flex; gap: 8px; align-items: baseline; }
 </style>
 </head>
 <body>
@@ -6221,12 +6232,59 @@ window.YQ_TASKS = (function () {
     var cl = el('button', 'btn ghost sm', yqT('Зняти вибір')); cl.type = 'button'; cl.addEventListener('click', function () { HSEL = {}; render(); });
     bar.appendChild(dl); bar.appendChild(cl);
   }
+  /* ── shifts for «what did this shift do»: the shift an event falls into, its key and title; the strip over the board ── */
+  function shiftOfTs(ts) {
+    if (!ts || !window.YQ_SHIFTS_ON || !window.YQ_LOC) return null;
+    var l = shiftsIn(ts - 30 * 3600000, ts + 1), hit = null;
+    l.forEach(function (w) { if (w.s <= ts && (!hit || w.s > hit.s)) hit = w; });
+    return hit;
+  }
+  function shiftKey(ts) { var w = shiftOfTs(ts); if (!w) return ts ? '~nos' : '~pre'; var d = new Date(w.s); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()); }
+  function shiftTitle(key) {
+    if (key === '~pre') return yqT('Час не зафіксовано'); if (key === '~nos') return yqT('Поза змінами');
+    var m = key.match(/^(\d+)-(\d+)-(\d+) (\d+)$/); if (!m) return key;
+    var s0 = new Date(+m[1], +m[2] - 1, +m[3], +m[4]).getTime(), w = shiftOfTs(s0 + 60000);
+    var d = new Date(s0);
+    return (w ? (w.icon ? w.icon + ' ' : '') + yqT(w.label) : '') + ' · ' + WD[d.getDay()] + ' ' + pad(d.getDate()) + '.' + pad(d.getMonth() + 1);
+  }
+  function curShift(now) { return shiftOfTs(now); }
+  /* the strip: «✓ <verb> за <shift>: N · P пал. [trip · time] … ⧉ Копіювати» */
+  function shiftStrip(o) {
+    var w = el('div', 'yq-sstrip');
+    if (!o.items.length) { w.hidden = true; return w; }
+    var hd = el('span', 'yq-ssh'); hd.appendChild(el('b', null, '✓ ' + o.verb + ' ' + yqT('за') + ' ' + o.shiftName + ': ' + o.items.length));
+    if (o.pal) hd.appendChild(el('span', null, ' · ' + o.pal + yqT(' пал.')));
+    w.appendChild(hd);
+    var ls = el('span', 'yq-ssl');
+    o.items.forEach(function (it) {
+      var b = el('button', 'yq-ssi'); b.type = 'button'; b.appendChild(el('b', null, it.name)); b.appendChild(el('span', null, it.time + (it.sub ? ' · ' + it.sub : '')));
+      b.title = yqT('Клік — історія'); b.addEventListener('click', function (e) { e.stopPropagation(); it.onClick(); });
+      ls.appendChild(b);
+    });
+    w.appendChild(ls);
+    var cp = el('button', 'yq-ssc', '⧉ ' + yqT('Копіювати')); cp.type = 'button';
+    cp.addEventListener('click', function (e) { e.stopPropagation(); try { navigator.clipboard.writeText(o.text); } catch (x) {} cp.textContent = yqT('Скопійовано ✓'); setTimeout(function () { cp.textContent = '⧉ ' + yqT('Копіювати'); }, 1500); });
+    w.appendChild(cp);
+    return w;
+  }
+  window.YQ_SHIFTX = { of: shiftOfTs, key: shiftKey, title: shiftTitle, cur: curShift, strip: shiftStrip };
   function renderDone(all, inTerm) {
     var evT = (state.ev && state.ev.trips) || {}, evL = (state.ev && state.ev.loads) || {};
     var unlOf = function (t) { var r = evT[t.trip.toUpperCase()]; return r && r.unl ? r : null; };
     var ut = all.filter(function (t) { return t.unloaded && !t.noTrip && inTerm(t.trip); });
     var HCD = state.tab === 'done' ? histFor(ut.slice().sort(function (a, b) { var x = unlOf(a), y = unlOf(b); return (y ? y.unl : 0) - (x ? x.unl : 0); })) : HC.data;
-    dayBlocks($('doneT'), ut, function (t) { var r = unlOf(t); return r ? localDay(r.unl) : '~pre'; }, function (t) {
+    var dnAt = function (t) { var M0 = histModel(t, HCD || { events: [], tasks: [], off: true }); return (!M0.doneRange && M0.doneAt) || (unlOf(t) ? unlOf(t).unl : null); };
+    /* the strip over the unloading list: what this shift has unloaded */
+    var nowD = Date.now(), cs = curShift(nowD), host = $('viewUnload'), old = $('shiftStripD'); if (old) old.remove();
+    if (cs) {
+      var mine = ut.filter(function (t) { var a = dnAt(t); return a && a >= cs.s && a <= nowD; }).sort(function (a, b) { return dnAt(a) - dnAt(b); });
+      var sn = (yqT(cs.label) || '').toLowerCase().replace(/а$/, 'у') + yqT(' зміну'), dd = new Date(cs.s);
+      var strip = shiftStrip({ verb: yqT('Розвантажено'), shiftName: sn, pal: mine.reduce(function (a, t) { return a + (t.pallets || 0); }, 0),
+        items: mine.map(function (t) { return { name: t.trip, time: YQ_T12(new Date(dnAt(t)).getHours(), new Date(dnAt(t)).getMinutes()), sub: (t.pallets || 0) + yqT(' пал.'), onClick: function () { histShow(t); } }; }),
+        text: yqT(cs.label) + ' ' + yqT('зміна') + ' ' + pad(dd.getDate()) + '.' + pad(dd.getMonth() + 1) + ': ' + yqT('розвантажено ') + mine.length + '\n' + mine.map(function (t) { var tk = truckOf(t); return '· ' + t.trip + (tk.unit ? ' (' + yqT('трейлер') + ' ' + tk.unit + ')' : '') + ' — ' + (t.pallets || 0) + yqT(' пал., ') + YQ_T12(new Date(dnAt(t)).getHours(), new Date(dnAt(t)).getMinutes()); }).join('\n') });
+      strip.id = 'shiftStripD'; host.insertBefore(strip, host.firstChild);
+    }
+    dayBlocks($('doneT'), ut, function (t) { return shiftKey(dnAt(t)); }, function (t) {
       var li = el('li', 'card shipcard donecard hcard ' + termCls(t) + (HSEL[t.trip.toUpperCase()] ? ' sel' : ''));
       var top = el('div', 'c-top');
       /* a tick to put several into one PDF; a click anywhere else opens the history */
@@ -6263,8 +6321,8 @@ window.YQ_TASKS = (function () {
       return li;
     }, yqT('Розвантажених трейлерів поки немає.'), {
       desc: true,
-      sortIn: function (a, b) { var x = unlOf(a), y = unlOf(b); return (y ? y.unl : 0) - (x ? x.unl : 0) || (a.trip < b.trip ? -1 : 1); },
-      title: function (d, n) { return d === '~pre' ? yqT('Раніше · час не зафіксовано') : dayTitle(d) + yqT(' — розвантажено'); }
+      sortIn: function (a, b) { return (dnAt(b) || 0) - (dnAt(a) || 0) || (a.trip < b.trip ? -1 : 1); },
+      title: function (d, n) { return shiftTitle(d) + (d.charAt(0) === '~' ? '' : yqT(' — розвантажено')); }
     });
     var ll = [], seenL = {};
     all.forEach(function (t) { t.ships.forEach(function (s) { if (!isLoaded(s) || seenL[s.pro] || !inTerm(t.trip)) return; seenL[s.pro] = 1; ll.push({ s: s, t: t }); }); });
@@ -10721,10 +10779,28 @@ window.YQ_TASKS = (function () {
       var HD = consHist(dn.map(function (c) { return c.trip; }));
       dn.sort(function (a, b) { return (consModel(b, HD).doneAt || 0) - (consModel(a, HD).doneAt || 0); });
       cont.appendChild(cSelBar(dn, HD));
-      var g3 = el('div', 'cx-grid cx-dng'); dn.forEach(function (c) { g3.appendChild(doneTile(c, HD, now)); }); cont.appendChild(g3);
+      var grp = {}, gk = [];
+      dn.forEach(function (c) { var k = window.YQ_SHIFTX ? YQ_SHIFTX.key(consModel(c, HD).doneAt) : '~'; if (!grp[k]) { grp[k] = []; gk.push(k); } grp[k].push(c); });
+      gk.sort().reverse(); gk.sort(function (a, b) { return (a.charAt(0) === '~') - (b.charAt(0) === '~'); });
+      gk.forEach(function (k) {
+        var h = el('h3', 'dayhd cx-dnh'); h.appendChild(document.createTextNode(window.YQ_SHIFTX ? YQ_SHIFTX.title(k) + (k.charAt(0) === '~' ? '' : T(' — завантажено')) : '')); h.appendChild(el('small', null, String(grp[k].length)));
+        cont.appendChild(h);
+        var g3 = el('div', 'cx-grid cx-dng'); grp[k].forEach(function (c) { g3.appendChild(doneTile(c, HD, now)); }); cont.appendChild(g3);
+      });
       return;
     }
     var pr = planRow(M, PLAN, items, now); if (pr) box.appendChild(pr);
+    if (window.YQ_SHIFTX && M.done.length) {
+      var csx = YQ_SHIFTX.cur(now.getTime());
+      if (csx) {
+        var HDx = consHist(M.done.map(function (c) { return c.trip; }));
+        var mineC = M.done.map(function (c) { return { c: c, G: consModel(c, HDx) }; }).filter(function (x) { return x.G.doneAt && x.G.doneAt >= csx.s && x.G.doneAt <= now.getTime(); }).sort(function (a, b) { return a.G.doneAt - b.G.doneAt; });
+        var dd2 = new Date(csx.s);
+        box.appendChild(YQ_SHIFTX.strip({ verb: T('Завантажено'), shiftName: (T(csx.label) || '').toLowerCase().replace(/а$/, 'у') + T(' зміну'), pal: mineC.reduce(function (a, x) { return a + palOf(x.c); }, 0),
+          items: mineC.map(function (x) { return { name: x.c.trip, time: hhmm(new Date(x.G.doneAt)), sub: palOf(x.c) + T(' пал.'), onClick: function () { YQ_HIST.showModel(function () { return x.G; }); } }; }),
+          text: T(csx.label) + ' ' + T('зміна') + ' ' + ('0' + dd2.getDate()).slice(-2) + '.' + ('0' + (dd2.getMonth() + 1)).slice(-2) + ': ' + T('завантажено ') + mineC.length + '\n' + mineC.map(function (x) { var t2 = x.c.trip2; return '· ' + x.c.trip + ' → ' + laneName(x.c) + (t2 && t2.trailer ? ' (' + T('трейлер') + ' ' + t2.trailer + ')' : '') + ' — ' + palOf(x.c) + T(' пал., ') + hhmm(new Date(x.G.doneAt)) + (x.G.who ? ', ' + x.G.who : ''); }).join('\n') }));
+      }
+    }
     box.appendChild(cont);
     /* the scale, then every trailer of the horizon: equal tiles in departure order, a thin line where a shift begins */
     var shifts = pShifts, plan = PLAN, placed = {};
