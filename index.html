@@ -2613,6 +2613,8 @@ span.tk-pi { cursor: default; }
 .ps-sh .ps-cp { margin-left: 8px; border: 1px solid var(--line); background: none; color: var(--fg); border-radius: 8px; font-size: 12px; padding: 3px 8px; cursor: pointer; flex: none; }
 .ps-rb { width: 100%; border: 0; border-bottom: 1px dashed color-mix(in srgb, var(--line) 70%, transparent); background: none; color: var(--fg); text-align: left; cursor: pointer; font: inherit; font-size: 13px; }
 .ps-rb:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+
+.tk-mgr { flex-basis: 100%; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -3578,10 +3580,17 @@ window.YQ_TASKS = (function () {
   function teamOf(all) {
     var on = S.ctx && crewsOn(S.ctx.shift);
     var list = people();
-    if (S.allCrew) return { list: list, hidden: 0, on: on, any: list.some(function (w) { return w.roster || w.crew; }) };
+    if (S.allCrew) return mgrSplit({ list: list, hidden: 0, on: on, any: list.some(function (w) { return w.roster || w.crew; }) });
     /* helpers (role «helper») are an option only: hidden until «+ ще», unless they are on a trailer right now */
     var shown = list.filter(function (w) { return activeOfWorker(w.email) || (w.role !== 'helper' && (!on || !w.crew || on.set.indexOf(w.crew) >= 0)); });
-    return { list: shown, hidden: list.length - shown.length, on: on, any: true };
+    return mgrSplit({ list: shown, hidden: list.length - shown.length, on: on, any: true });
+  }
+  /* supervisors and the consolidator: can be assigned, listed last with «керує», never counted as working people */
+  function isMgr(w) { return !!w && (w.role === 'supervisor' || w.role === 'admin' || w.role === 'manager'); }
+  function isMgrEmail(e) { var w = S.workers.filter(function (x) { return x.email === e; })[0]; return isMgr(w); }
+  function mgrSplit(tm) {
+    tm.prod = tm.list.filter(function (w) { return !isMgr(w); }); tm.mgr = tm.list.filter(isMgr);
+    tm.list = tm.prod.concat(tm.mgr); return tm;
   }
   function crewToggle(tm, after) {
     if (!tm.hidden && !S.allCrew) return null;
@@ -4031,6 +4040,7 @@ window.YQ_TASKS = (function () {
         cb.addEventListener('change', function () { if (cb.checked) chosen.push(w.email); else chosen = chosen.filter(function (x) { return x !== w.email; }); redraw(); });
         lb.appendChild(cb); lb.appendChild(el('span', null, w.name));
         if (w.role === 'helper') lb.appendChild(el('em', 'tk-opt', T('опційно')));
+        if (isMgr(w)) lb.appendChild(el('em', 'tk-opt', T('керує')));
         var on = activeOfWorker(w.email);
         var other = on && on.trip !== String(tr.trip).toUpperCase();
         lb.insertBefore(el('i', 'tk-dot' + (other ? ' ' + light(on) : '')), lb.lastChild);
@@ -4530,7 +4540,7 @@ window.YQ_TASKS = (function () {
         var lb = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = chosen.indexOf(w.email) >= 0;
         var full = !cb.checked && chosen.length >= 2; cb.disabled = full; if (full) lb.className = 'dis';
         cb.addEventListener('change', function () { if (cb.checked) chosen.push(w.email); else chosen = chosen.filter(function (x) { return x !== w.email; }); redraw(); });
-        lb.appendChild(cb); lb.appendChild(el('span', null, w.name));
+        lb.appendChild(cb); lb.appendChild(el('span', null, w.name)); if (isMgr(w)) lb.appendChild(el('em', 'tk-opt', T('керує')));
         var on = activeOfWorker(w.email), other = on && on.trip !== String(c.trip).toUpperCase();
         lb.insertBefore(el('i', 'tk-dot' + (other ? ' ' + light(on) : '')), lb.lastChild);
         if (other) lb.appendChild(el('small', null, on.trip));
@@ -4831,15 +4841,15 @@ window.YQ_TASKS = (function () {
       /* inside the shift block: a small title and the people, free green / on a trailer yellow / too long red */
       var tmO = teamOf();
       /* one button «Бригада Б · 4 у зміні · 2 вільні ▾»; the people (and «+ ще …») open in a window over the page */
-      var nFree = tmO.list.filter(function (w) { return !activeOfWorker(w.email); }).length;
+      var nFree = tmO.prod.filter(function (w) { return !activeOfWorker(w.email); }).length;
       var hh = el('button', 'tk-teambtn'); hh.type = 'button';
       hh.appendChild(el('b', null, tmO.on ? tmO.on.label : T('Команда')));
-      hh.appendChild(el('span', null, tmO.list.length + ' ' + T('у зміні') + (nFree ? ' · ' : '')));
+      hh.appendChild(el('span', null, tmO.prod.length + ' ' + T('у зміні') + (nFree ? ' · ' : '')));
       if (nFree) hh.appendChild(el('span', 'tk-free-n', nFree + ' ' + T(nFree === 1 ? 'вільний' : 'вільні')));
       hh.appendChild(el('i', 'tk-car', '▾'));
       ovT.appendChild(hh);
       var teamO = el('div', 'tk-team');
-      tmO.list.forEach(function (w) {
+      tmO.prod.forEach(function (w) {
         var on = activeOfWorker(w.email);
         var dn = S.tasks.filter(function (t) { return t.status === 'done' && t.workers.indexOf(w.email) >= 0 && inShift(t.doneAt); });
         var avg = dn.length ? dn.reduce(function (a, t) { return a + (t.doneAt - (t.startedAt || t.assignedAt)); }, 0) / dn.length : 0;
@@ -4850,9 +4860,10 @@ window.YQ_TASKS = (function () {
         c.title = w.name + ': ' + (on ? on.trip + ' (' + stTxt(on) + ')' : T('вільний')) + (dn.length ? '. ' + T('За зміну розвантажено ') + dn.length + T(', в середньому ') + dur(avg) + '.' : '');
         teamO.appendChild(c);
       });
+      if (tmO.mgr.length) teamO.appendChild(el('div', 'tk-mgr', T('керують: ') + tmO.mgr.map(function (w) { var on = activeOfWorker(w.email); return w.name + (on ? ' (' + on.trip + ')' : ''); }).join(', ')));
       var tgO = crewToggle(tmO, function () { ctx.rerender(); }); if (tgO) teamO.appendChild(tgO);
       if (!S.workers.length) teamO.appendChild(el('span', 'tk-free', T('Додайте людей у аркуш Workers таблиці «Yard Tasks».')));
-      teamPopSet(hh, teamO, (tmO.on ? tmO.on.label + ' · ' : '') + tmO.list.length + ' ' + T('у зміні'));
+      teamPopSet(hh, teamO, (tmO.on ? tmO.on.label + ' · ' : '') + tmO.prod.length + ' ' + T('у зміні'));
       emptiesBox(box);
     } else if (S.me.canManage) {
       var h2 = el('div', 'tk-hd'); h2.appendChild(el('h2', null, T('Команда')));
@@ -4862,7 +4873,7 @@ window.YQ_TASKS = (function () {
       if (tm.on) h2.insertBefore(el('span', 'tk-crew', tm.on.label), h2.childNodes[1]);
       box.appendChild(h2);
       var team = el('div', 'tk-team');
-      tm.list.forEach(function (w) {
+      tm.prod.forEach(function (w) {
         var on = activeOfWorker(w.email);
         var dn = S.tasks.filter(function (t) { return t.status === 'done' && t.workers.indexOf(w.email) >= 0 && inShift(t.doneAt); });
         var avg = dn.length ? dn.reduce(function (a, t) { return a + (t.doneAt - (t.startedAt || t.assignedAt)); }, 0) / dn.length : 0;
@@ -5015,7 +5026,7 @@ window.YQ_TASKS = (function () {
     /* productive people only: supervisors, admins, helpers and viewers do not count */
     return S.workers.filter(function (w) { return w.role === 'worker' && (!on || !w.crew || on.set.indexOf(w.crew) >= 0); }).length;
   }
-  return { row: row, shipRow: shipRow, consRow: consRow, render: render, crewCount: crewCount, call: call, _s: S };
+  return { row: row, shipRow: shipRow, consRow: consRow, render: render, crewCount: crewCount, call: call, _s: S, isMgrEmail: isMgrEmail };
 })();
 
 (function () {
@@ -10128,11 +10139,12 @@ window.YQ_TASKS = (function () {
     var cons = act.filter(function (x) { return x.kind === 'cons'; }), dec = act.filter(function (x) { return x.kind !== 'cons' && x.kind !== 'ship'; });
     if (!cons.length && !dec.length) return def;
     var cw = {}, lanes = [];
-    cons.forEach(function (x) { x.workers.forEach(function (w) { cw[w] = 1; }); });
+    var mg = function (e) { return window.YQ_TASKS && YQ_TASKS.isMgrEmail && YQ_TASKS.isMgrEmail(e); };
+    cons.forEach(function (x) { x.workers.forEach(function (w) { if (!mg(w)) cw[w] = 1; }); });
     Object.keys(cw).forEach(function () { lanes.push(s0); });
     if ((P.deconN || 0) - dec.length <= 0) dec.forEach(function (x) {
       var end = Math.max(t, (x.status === 'started' && x.startedAt ? x.startedAt : t) + 2.5 * HOUR);
-      x.workers.forEach(function (w) { if (!cw[w]) { cw[w] = 1; lanes.push(Math.min(end, P.sh.e.getTime())); } });
+      x.workers.forEach(function (w) { if (!cw[w] && !mg(w)) { cw[w] = 1; lanes.push(Math.min(end, P.sh.e.getTime())); } });
     });
     if (!lanes.length) lanes.push(s0);
     P.lanesReal = true;
