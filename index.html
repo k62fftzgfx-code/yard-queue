@@ -2607,6 +2607,12 @@ span.tk-pi { cursor: default; }
 /* day-off switch: the calendar alone, next to HOT */
 .cx-offb.cx-offi { width: 32px; height: 32px; padding: 0 !important; display: grid; place-items: center; border-radius: 50%; font-size: 17px; color: var(--muted); }
 .cx-offb.cx-offi.has { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+
+.psbtn { position: relative; }
+.psbtn .psb { position: absolute; top: -4px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--ok, #2e9d5b); color: #fff; font: 700 10px/16px var(--font-body); text-align: center; }
+.ps-sh .ps-cp { margin-left: 8px; border: 1px solid var(--line); background: none; color: var(--fg); border-radius: 8px; font-size: 12px; padding: 3px 8px; cursor: pointer; flex: none; }
+.ps-rb { width: 100%; border: 0; border-bottom: 1px dashed color-mix(in srgb, var(--line) 70%, transparent); background: none; color: var(--fg); text-align: left; cursor: pointer; font: inherit; font-size: 13px; }
+.ps-rb:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
 </style>
 </head>
 <body>
@@ -2639,7 +2645,7 @@ span.tk-pi { cursor: default; }
       <div class="qhist" id="qhist" hidden></div>
     </div>
     <nav class="chips" id="tabs" aria-label="Розділи"></nav>
-    <button class="psbtn" id="prevShBtn" type="button" title="Попередня зміна" aria-label="Попередня зміна"><i class="ti ti-history" aria-hidden="true"></i></button>
+    <button class="psbtn" id="prevShBtn" type="button" title="Що зроблено: поточна і попередні зміни" aria-label="Що зроблено за зміни"><i class="ti ti-history" aria-hidden="true"></i></button>
   </div>
   <div class="tabrow filterrow" id="filterRow">
     <nav class="chips" id="days" aria-label="Фільтр за терміналом"></nav>
@@ -6292,7 +6298,20 @@ window.YQ_TASKS = (function () {
     w.appendChild(cp);
     return w;
   }
-  window.YQ_SHIFTX = { of: shiftOfTs, key: shiftKey, title: shiftTitle, cur: curShift, strip: shiftStrip };
+  /* the strip's content is not shown over the list any more: it is kept for the shift window (top bar ⟲), the button shows the count */
+  function keepSS(kind, o) {
+    window['YQ_SS_' + kind] = o; psBadge();
+    var w = el('div', 'yq-sstrip'); w.hidden = true; return w;
+  }
+  function psBadge() {
+    var b = document.getElementById('prevShBtn'); if (!b) return;
+    var n = ((window.YQ_SS_D && YQ_SS_D.items.length) || 0) + ((window.YQ_SS_C && YQ_SS_C.items.length) || 0), x = b.querySelector('.psb');
+    if (!n) { if (x) x.remove(); return; }
+    if (!x) { x = el('span', 'psb'); b.appendChild(x); }
+    x.textContent = String(n);
+    if (typeof PS !== 'undefined' && PS && PS.el) psRender();
+  }
+  window.YQ_SHIFTX = { of: shiftOfTs, key: shiftKey, title: shiftTitle, cur: curShift, strip: shiftStrip, keep: keepSS };
   function renderDone(all, inTerm) {
     var evT = (state.ev && state.ev.trips) || {}, evL = (state.ev && state.ev.loads) || {};
     var unlOf = function (t) { var r = evT[t.trip.toUpperCase()]; return r && r.unl ? r : null; };
@@ -6301,10 +6320,11 @@ window.YQ_TASKS = (function () {
     var dnAt = function (t) { var M0 = histModel(t, HCD || { events: [], tasks: [], off: true }); return (!M0.doneRange && M0.doneAt) || (unlOf(t) ? unlOf(t).unl : null); };
     /* the strip over the unloading list: what this shift has unloaded */
     var nowD = Date.now(), cs = curShift(nowD), host = $('viewUnload'), old = $('shiftStripD'); if (old) old.remove();
+    if (!cs) keepSS('D', null);
     if (cs) {
       var mine = ut.filter(function (t) { var a = dnAt(t); return a && a >= cs.s && a <= nowD; }).sort(function (a, b) { return dnAt(a) - dnAt(b); });
       var sn = (yqT(cs.label) || '').toLowerCase().replace(/а$/, 'у') + yqT(' зміну'), dd = new Date(cs.s);
-      var strip = shiftStrip({ verb: yqT('Розвантажено'), shiftName: sn, pal: mine.reduce(function (a, t) { return a + (t.pallets || 0); }, 0),
+      var strip = keepSS('D', { verb: yqT('Розвантажено'), shiftName: sn, pal: mine.reduce(function (a, t) { return a + (t.pallets || 0); }, 0),
         items: mine.map(function (t) { return { name: t.trip, time: YQ_T12(new Date(dnAt(t)).getHours(), new Date(dnAt(t)).getMinutes()), sub: (t.pallets || 0) + yqT(' пал.'), onClick: function () { histShow(t); } }; }),
         text: yqT(cs.label) + ' ' + yqT('зміна') + ' ' + pad(dd.getDate()) + '.' + pad(dd.getMonth() + 1) + ': ' + yqT('розвантажено ') + mine.length + '\n' + mine.map(function (t) { var tk = truckOf(t); return '· ' + t.trip + (tk.unit ? ' (' + yqT('трейлер') + ' ' + tk.unit + ')' : '') + ' — ' + (t.pallets || 0) + yqT(' пал., ') + YQ_T12(new Date(dnAt(t)).getHours(), new Date(dnAt(t)).getMinutes()); }).join('\n') });
       strip.id = 'shiftStripD'; host.insertBefore(strip, host.firstChild);
@@ -6777,7 +6797,7 @@ window.YQ_TASKS = (function () {
   /* ── «Попередня зміна»: a window with what the finished shifts did, ‹ › back shift by shift (a week) ── */
   var PS = { i: 0, el: null }, H1 = 3600000;
   function psClose() { if (PS.el) PS.el.remove(); PS.el = null; }
-  function psList(now) { var seen = {}; return shiftsIn(now - 8 * 24 * H1, now).filter(function (x) { if (x.e > now || seen[x.s]) return false; seen[x.s] = 1; return true; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 14); }
+  function psList(now) { var seen = {}; return shiftsIn(now - 6 * 24 * H1, now + 1).filter(function (x) { if (x.s > now || seen[x.s]) return false; seen[x.s] = 1; return true; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 15); }
   function psDay(ts) { var d = new Date(ts); return WD[d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2); }
   function psRender() {
     var now = Date.now(), L = psList(now); if (!L.length || !PS.el) return;
@@ -6785,6 +6805,26 @@ window.YQ_TASKS = (function () {
     var x = L[PS.i], box = PS.el.querySelector('.ps-body'); box.textContent = '';
     PS.el.querySelector('.ps-t').textContent = x.icon + ' ' + psDay(x.s) + ' ' + hm(x.s) + ' – ' + psDay(x.e) + ' ' + hm(x.e);
     PS.el.querySelector('.ps-prev').disabled = PS.i >= L.length - 1; PS.el.querySelector('.ps-next').disabled = PS.i <= 0;
+    PS.el.querySelector('.ps-tw small').textContent = x.e > now ? yqT('Поточна зміна') : yqT('Попередня зміна');
+    if (x.e > now) {
+      /* the current shift: what is done so far (the former strips over the lists) */
+      [['D', yqT('Розвантаження')], ['C', yqT('Консолідація')]].forEach(function (k) {
+        var o = window['YQ_SS_' + k[0]], s = el('div', 'ps-sec'), hd = el('div', 'ps-sh');
+        hd.appendChild(el('b', null, k[1]));
+        var n = o ? o.items.length : 0;
+        hd.appendChild(el('span', null, n ? o.verb.toLowerCase() + ' ' + n + (o.pal ? ' · ' + o.pal + yqT(' пал.') : '') : yqT('поки нічого')));
+        if (n) { var cp = el('button', 'ps-cp', '⧉ ' + yqT('Копіювати')); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(o.text); } catch (e) {} cp.textContent = yqT('Скопійовано ✓'); setTimeout(function () { cp.textContent = '⧉ ' + yqT('Копіювати'); }, 1500); }); hd.appendChild(cp); }
+        s.appendChild(hd);
+        (o ? o.items : []).forEach(function (it) {
+          var row = el('button', 'ps-row ps-rb'); row.type = 'button'; row.title = yqT('Клік — історія');
+          row.appendChild(el('b', null, it.name)); row.appendChild(el('span', 'ps-tm', it.time)); if (it.sub) row.appendChild(el('span', 'ps-pal', it.sub));
+          row.addEventListener('click', function () { psClose(); it.onClick(); });
+          s.appendChild(row);
+        });
+        box.appendChild(s);
+      });
+      return;
+    }
     var evT = (state.ev && state.ev.trips) || {}, inT = {}; (state.allT || []).forEach(function (t) { inT[t.trip.toUpperCase()] = t; });
     var rec = (state.shifts || {})[x.s] || null;
     var TS = (window.YQ_TASKS && YQ_TASKS._s && YQ_TASKS._s.tasks) || [];
@@ -10884,13 +10924,14 @@ window.YQ_TASKS = (function () {
       return;
     }
     var pr = planRow(M, PLAN, items, now); if (pr) box.appendChild(pr);
+    if (window.YQ_SHIFTX && !M.done.length) YQ_SHIFTX.keep('C', null);
     if (window.YQ_SHIFTX && M.done.length) {
       var csx = YQ_SHIFTX.cur(now.getTime());
       if (csx) {
         var HDx = consHist(M.done.map(function (c) { return c.trip; }));
         var mineC = M.done.map(function (c) { return { c: c, G: consModel(c, HDx) }; }).filter(function (x) { return x.G.doneAt && x.G.doneAt >= csx.s && x.G.doneAt <= now.getTime(); }).sort(function (a, b) { return a.G.doneAt - b.G.doneAt; });
         var dd2 = new Date(csx.s);
-        box.appendChild(YQ_SHIFTX.strip({ verb: T('Завантажено'), shiftName: (T(csx.label) || '').toLowerCase().replace(/а$/, 'у') + T(' зміну'), pal: mineC.reduce(function (a, x) { return a + palOf(x.c); }, 0),
+        box.appendChild(YQ_SHIFTX.keep('C', { verb: T('Завантажено'), shiftName: (T(csx.label) || '').toLowerCase().replace(/а$/, 'у') + T(' зміну'), pal: mineC.reduce(function (a, x) { return a + palOf(x.c); }, 0),
           items: mineC.map(function (x) { return { name: x.c.trip, time: hhmm(new Date(x.G.doneAt)), sub: palOf(x.c) + T(' пал.'), onClick: function () { YQ_HIST.showModel(function () { return x.G; }); } }; }),
           text: T(csx.label) + ' ' + T('зміна') + ' ' + ('0' + dd2.getDate()).slice(-2) + '.' + ('0' + (dd2.getMonth() + 1)).slice(-2) + ': ' + T('завантажено ') + mineC.length + '\n' + mineC.map(function (x) { var t2 = x.c.trip2; return '· ' + x.c.trip + ' → ' + laneName(x.c) + (t2 && t2.trailer ? ' (' + T('трейлер') + ' ' + t2.trailer + ')' : '') + ' — ' + palOf(x.c) + T(' пал., ') + hhmm(new Date(x.G.doneAt)) + (x.G.who ? ', ' + x.G.who : ''); }).join('\n') }));
       }
