@@ -2369,11 +2369,11 @@ body:not(.cx) .cxf-layer, body:not(.cx) .cxf-bd { display: none !important; }
   /* two rows: search + tabs; then lanes · status filters (scroll sideways if they don't fit) · 📅 · ⚠ */
   .stickybar #filterRow { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
   .stickybar #filterRow > #days { order: 1; flex: none; overflow: visible; flex-wrap: nowrap !important; }
-  .stickybar #filterRow > #dfRow { order: 2; flex: 1 1 auto !important; min-width: 0; width: auto; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap !important; gap: 12px !important; padding: 2px 4px 2px 10px !important; margin: 0 !important;
+  .stickybar #filterRow > #dfRow { order: 2; flex: 0 1 auto !important; min-width: 0; width: auto; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap !important; gap: 12px !important; padding: 2px 4px 2px 10px !important; margin: 0 !important;
     -webkit-mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 18px), transparent); }
   .stickybar #filterRow > #dfRow::-webkit-scrollbar { display: none; }
   .stickybar #filterRow > #dfRow[hidden] { display: none; }
-  .stickybar #filterRow > #offSlot { order: 3; margin-left: auto; }
+  .stickybar #filterRow > #offSlot { order: 2; margin-left: 2px; }
   .stickybar #filterRow > #stats { order: 4; flex: none; }
   .stickybar #dfRow .dft { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
   .stickybar #dfRow .dft .dfb { position: static !important; transform: none !important; margin: 0 !important; height: 17px; min-width: 17px; line-height: 17px; font-size: 10.5px; }
@@ -2583,6 +2583,30 @@ span.tk-pi { cursor: default; }
 .yq-ssc { height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: 600 12px var(--font-body); cursor: pointer; margin-left: auto; }
 .yq-ssc:hover { border-color: var(--accent); color: var(--accent); }
 .cx-dnh { margin: 14px 0 8px; display: flex; gap: 8px; align-items: baseline; }
+
+/* top-bar «Попередня зміна» button and window */
+.psbtn { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--muted); display: grid; place-items: center; cursor: pointer; font-size: 17px; transition: color .2s, border-color .2s; }
+.psbtn:hover { color: var(--fg); border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
+.ps-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.55); display: flex; align-items: flex-start; justify-content: center; padding: 70px 14px 20px; animation: psIn .18s ease; }
+@keyframes psIn { from { opacity: 0; } to { opacity: 1; } }
+.ps-win { width: min(560px, 100%); max-height: calc(100vh - 100px); overflow: auto; background: var(--surface); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.ps-hd { position: sticky; top: 0; background: transparent; display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px; border-bottom: 1px solid var(--line); }
+.ps-tw { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.ps-tw small { color: var(--muted); font-size: 11.5px; }
+.ps-tw b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ps-prev, .ps-next, .ps-x { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--fg); font-size: 18px; cursor: pointer; flex: none; }
+.ps-prev:disabled, .ps-next:disabled { opacity: .3; cursor: default; }
+.ps-x { font-size: 14px; color: var(--muted); }
+.ps-body { padding: 6px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+.ps-sh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 0 4px; border-bottom: 1px solid var(--line); }
+.ps-sh b { font-size: 13.5px; } .ps-sh span { color: var(--muted); font-size: 13px; text-align: right; }
+.ps-row { display: grid; grid-template-columns: 112px 1fr auto; gap: 2px 10px; padding: 5px 0; font-size: 13px; border-bottom: 1px dashed color-mix(in srgb, var(--line) 70%, transparent); }
+.ps-row b { font-variant-numeric: tabular-nums; } .ps-tm { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ps-who { grid-column: 2; color: var(--fg); font-size: 12.5px; } .ps-pal { grid-column: 3; grid-row: 1; color: var(--muted); }
+.ps-foot { color: var(--muted); font-size: 12.5px; }
+/* day-off switch: the calendar alone, next to HOT */
+.cx-offb.cx-offi { width: 32px; height: 32px; padding: 0 !important; display: grid; place-items: center; border-radius: 50%; font-size: 17px; color: var(--muted); }
+.cx-offb.cx-offi.has { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
 </style>
 </head>
 <body>
@@ -2615,6 +2639,7 @@ span.tk-pi { cursor: default; }
       <div class="qhist" id="qhist" hidden></div>
     </div>
     <nav class="chips" id="tabs" aria-label="Розділи"></nav>
+    <button class="psbtn" id="prevShBtn" type="button" title="Попередня зміна" aria-label="Попередня зміна"><i class="ti ti-history" aria-hidden="true"></i></button>
   </div>
   <div class="tabrow filterrow" id="filterRow">
     <nav class="chips" id="days" aria-label="Фільтр за терміналом"></nav>
@@ -6749,6 +6774,71 @@ window.YQ_TASKS = (function () {
     return s + String(h).replace('.', YQ_LANG === 'en' ? '.' : ',') + yqT(' год');
   }
   /* Shift windows that overlap [from, to): {s, e, night} */
+  /* ── «Попередня зміна»: a window with what the finished shifts did, ‹ › back shift by shift (a week) ── */
+  var PS = { i: 0, el: null }, H1 = 3600000;
+  function psClose() { if (PS.el) PS.el.remove(); PS.el = null; }
+  function psList(now) { var seen = {}; return shiftsIn(now - 8 * 24 * H1, now).filter(function (x) { if (x.e > now || seen[x.s]) return false; seen[x.s] = 1; return true; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 14); }
+  function psDay(ts) { var d = new Date(ts); return WD[d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function psRender() {
+    var now = Date.now(), L = psList(now); if (!L.length || !PS.el) return;
+    PS.i = Math.max(0, Math.min(PS.i, L.length - 1));
+    var x = L[PS.i], box = PS.el.querySelector('.ps-body'); box.textContent = '';
+    PS.el.querySelector('.ps-t').textContent = x.icon + ' ' + psDay(x.s) + ' ' + hm(x.s) + ' – ' + psDay(x.e) + ' ' + hm(x.e);
+    PS.el.querySelector('.ps-prev').disabled = PS.i >= L.length - 1; PS.el.querySelector('.ps-next').disabled = PS.i <= 0;
+    var evT = (state.ev && state.ev.trips) || {}, inT = {}; (state.allT || []).forEach(function (t) { inT[t.trip.toUpperCase()] = t; });
+    var rec = (state.shifts || {})[x.s] || null;
+    var TS = (window.YQ_TASKS && YQ_TASKS._s && YQ_TASKS._s.tasks) || [];
+    var whoOf = function (trip, kind) { var w = []; TS.forEach(function (t) { if (String(t.trip || '').toUpperCase() === trip && (kind === 'cons' ? t.kind === 'cons' : t.kind !== 'cons' && t.kind !== 'ship')) (t.workerNames || t.workers || []).forEach(function (n) { n = String(n).split('@')[0]; if (w.indexOf(n) < 0) w.push(n); }); }); return w.join(', '); };
+    /* deconsolidation */
+    var un = Object.keys(evT).filter(function (k) { var r = evT[k]; return r.unl && r.unl >= x.s && r.unl <= x.e && !(r.unlUndo && r.unlUndo > r.unl); }).sort(function (a, b) { return evT[a].unl - evT[b].unl; });
+    var pal = un.reduce(function (s, k) { return s + (inT[k] ? inT[k].pallets || 0 : 0); }, 0);
+    var nU = Math.max(un.length, rec && rec.done ? rec.done : 0);
+    var sec = function (title, line) { var s = el('div', 'ps-sec'); var hd = el('div', 'ps-sh'); hd.appendChild(el('b', null, title)); if (line) hd.appendChild(el('span', null, line)); s.appendChild(hd); box.appendChild(s); return s; };
+    var s1 = sec(yqT('Розвантаження'), nU ? yqT('розвантажено ') + (rec && rec.plan ? nU + yqT(' з ') + rec.plan + ' (' + Math.round(nU / rec.plan * 100) + '%)' : nU) + (pal || (rec && rec.pal) ? ' · ' + (pal || rec.pal) + yqT(' пал.') : '') : yqT('немає даних'));
+    un.forEach(function (k) {
+      var r = evT[k], st = r.off ? (r.offFrom ? (r.off + r.offFrom) / 2 : r.off) : null, row = el('div', 'ps-row');
+      row.appendChild(el('b', null, k)); row.appendChild(el('span', 'ps-tm', (st ? hm(st) + ' → ' : '') + hm(r.unl) + (st ? ' · ' + durTxt(r.unl - st) : '')));
+      var w = whoOf(k); if (w) row.appendChild(el('span', 'ps-who', w));
+      if (inT[k] && inT[k].pallets) row.appendChild(el('span', 'ps-pal', inT[k].pallets + yqT(' пал.')));
+      s1.appendChild(row);
+    });
+    /* consolidation (from the script's 3.2 log, the last 3 days) */
+    var CL = window.YQ_CX_CLOG || [], DONE = /^(LOADED|PN|DISPATCHED|IN TRANSIT|SCALED)/;
+    var ld = {}; CL.forEach(function (ev) { var u = String(ev.now || '').trim().toUpperCase(); if (ev.at >= x.s && ev.at <= x.e && DONE.test(u) && !DONE.test(String(ev.was || '').toUpperCase())) ld[ev.trip] = ev.at; });
+    var st0 = {}; CL.forEach(function (ev) { if (String(ev.now || '').trim().toUpperCase() === 'LOADING') st0[ev.trip] = ev.at; });
+    var lk = Object.keys(ld).sort(function (a, b) { return ld[a] - ld[b]; });
+    var nH = lk.filter(function (k) { return !/-I-/.test(k); }).length, nI = lk.length - nH;
+    var s2 = sec(yqT('Консолідація'), lk.length ? yqT('завантажено ') + [nH ? nH + yqT(' хайв.') : '', nI ? nI + yqT(' конт.') : ''].filter(Boolean).join(' · ') : (CL.length ? yqT('нічого не завантажено') : yqT('немає даних')));
+    lk.forEach(function (k) {
+      var row = el('div', 'ps-row'), a = st0[k] && st0[k] < ld[k] ? st0[k] : null;
+      row.appendChild(el('b', null, k)); row.appendChild(el('span', 'ps-tm', (a ? hm(a) + ' → ' : '') + hm(ld[k]) + (a ? ' · ' + durTxt(ld[k] - a) : '')));
+      var w = whoOf(k.toUpperCase(), 'cons'); if (w) row.appendChild(el('span', 'ps-who', w));
+      s2.appendChild(row);
+    });
+    /* handed over (the script's summary of the last finished shift) */
+    var S0 = window.YQ_STATS && window.YQ_STATS.summary;
+    if (S0 && S0.s && Math.abs(S0.s - x.s) < 60000 && S0.open) sec(yqT('Перейшло на наступну зміну'), S0.open + (S0.openTrips ? ': ' + S0.openTrips : ''));
+    if (rec && rec.total) box.appendChild(el('div', 'ps-foot', yqT('Людей на зміні: ') + rec.total));
+  }
+  function psOpen() {
+    if (PS.el) { psClose(); return; }
+    PS.i = 0;
+    var ov = el('div', 'ps-ov'), w = el('div', 'ps-win'); w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', yqT('Попередня зміна'));
+    var hd = el('div', 'ps-hd');
+    var pb = el('button', 'ps-prev'); pb.type = 'button'; pb.setAttribute('aria-label', yqT('Раніша зміна')); pb.textContent = '‹';
+    var nb = el('button', 'ps-next'); nb.type = 'button'; nb.setAttribute('aria-label', yqT('Пізніша зміна')); nb.textContent = '›';
+    var tt = el('div', 'ps-tw'); tt.appendChild(el('small', null, yqT('Попередня зміна'))); tt.appendChild(el('b', 'ps-t', ''));
+    var xb = el('button', 'ps-x'); xb.type = 'button'; xb.setAttribute('aria-label', yqT('Закрити')); xb.textContent = '✕';
+    hd.appendChild(pb); hd.appendChild(tt); hd.appendChild(nb); hd.appendChild(xb);
+    w.appendChild(hd); w.appendChild(el('div', 'ps-body')); ov.appendChild(w); document.body.appendChild(ov); PS.el = ov;
+    pb.addEventListener('click', function () { PS.i++; psRender(); });
+    nb.addEventListener('click', function () { PS.i--; psRender(); });
+    xb.addEventListener('click', psClose);
+    ov.addEventListener('pointerdown', function (e) { if (e.target === ov) psClose(); });
+    psRender();
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && PS.el) psClose(); });
+  setTimeout(function () { var b = document.getElementById('prevShBtn'); if (b) b.addEventListener('click', psOpen); }, 0);
   function shiftsIn(from, to) {
     var d = new Date(from); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 1);
     var out = [];
@@ -7570,7 +7660,7 @@ window.YQ_TASKS = (function () {
     })();
     /* before the shift, or before the first start in it: no analytics, just one thin line with the basis and the previous shift */
     if (upcoming || !active) {
-      var pre = el('div', 'ov-preline'); if (pv) pre.appendChild(pv); else pre.hidden = true;
+      var pre = el('div', 'ov-preline'); pre.hidden = true; /* the previous shift lives in its own window now (top bar ⟲) */
       box.appendChild(pre); box.hidden = false; return;
     }
     if (!anOpen) { box.hidden = false; return; }
@@ -7598,7 +7688,7 @@ window.YQ_TASKS = (function () {
     var fp = el('div', 'ov-params'); fp.appendChild(basis);
     if (maxObs) fp.appendChild(el('span', null, yqT('Найбільше одночасно за зміну: ') + maxObs));
     an.appendChild(fp);
-    if (pv) an.appendChild(pv); else if (prevTxt) an.appendChild(el('div', 'ov-prev', prevTxt));
+    /* the previous shift: its own window (top bar ⟲), not a line here */
     if (!hasEv) an.appendChild(el('div', 'ov-note', yqT('Час розвантаження сторінка записує сама, коли відкрита; тут цих даних поки немає.')));
     box.appendChild(an);
     box.hidden = false;
@@ -7867,6 +7957,7 @@ window.YQ_TASKS = (function () {
     all.forEach(function (t) { if (!t.unloaded && !t.noTrip) { var k = termOf(t); termCounts[k] = (termCounts[k] || 0) + 1; } });
     if (state.term !== 'all' && !termCounts[state.term]) state.term = 'all';
     var allT = state.term === 'all' ? all : all.filter(function (t) { return termOf(t) === state.term; });
+    state.allT = all;
     var working = allT.filter(function (t) { if (t.noTrip) return false; return t.yard && !t.unloaded && t.working; }).sort(byPriority);
     var queue = lateAware(allT.filter(function (t) { if (t.noTrip) return false; return t.yard && !t.unloaded && !t.working; }).sort(byPriority), now);
     var noEta = allT.filter(function (t) { if (t.noTrip) return false; return !t.yard && !t.unloaded && !t.eta; }).sort(byPriority);
@@ -8021,6 +8112,7 @@ window.YQ_TASKS = (function () {
     var dfr = CXM2 ? document.createElement('div') : $('dfRow'); dfr.textContent = '';
     /* the trailer filters live in the top bar, next to the terminals; only on the Unloading tab */
     if (!CXM2 && dfr.parentNode !== $('filterRow')) $('filterRow').insertBefore(dfr, $('stats'));
+    if (!CXM2 && $('offSlot') && dfr.nextSibling !== $('offSlot')) $('filterRow').insertBefore($('offSlot'), dfr.nextSibling); /* the calendar right after HOT */
     if (!CXM2) dfr.hidden = state.tab !== 'unload';
     /* the same look as the Deconsolidation / Consolidation switch: plain text, the chosen one underlined, the count as a badge */
     F.forEach(function (x) {
@@ -9073,6 +9165,7 @@ window.YQ_TASKS = (function () {
       ]).then(function (res) {
         window.YQ_STATS = res[4] || window.YQ_STATS || null;
         DATA = { cons: res[0], pu: [].concat.apply([], res[1].filter(Boolean)), trips: res[2] || [], miss: miss, clog: res[3] };
+        if (res[3]) window.YQ_CX_CLOG = res[3];
         LAST = Date.now(); ERR = '';
       });
     }).catch(function (e) { ERR = e && e.status ? 'http_' + e.status : String(e && (e.ghText || e.message) || e); })
@@ -9743,8 +9836,8 @@ window.YQ_TASKS = (function () {
   function offBtn(now) {
     var wrap = el('div', 'cx-offw'), b = el('button', 'cx-chip cx-offb'), soon = [];
     for (var i = 0; i < 21; i++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); if (window.YQ_IS_OFF && YQ_IS_OFF(d)) soon.push(d); }
-    b.type = 'button'; b.textContent = '📅 '; if (soon.length) { b.appendChild(el('span', 'off-w', T('вихідний '))); b.appendChild(document.createTextNode(T(WDS[soon[0].getDay()]) + ' ' + ('0' + soon[0].getDate()).slice(-2) + '.' + ('0' + (soon[0].getMonth() + 1)).slice(-2))); } else b.appendChild(document.createTextNode(T('вихідні')));
-    b.title = T('Дні без змін: державні свята (New Year, Memorial, 4 July, Labor, Thanksgiving, Christmas) + додані вручну');
+    b.type = 'button'; b.textContent = ''; b.appendChild(icon('calendar')); b.classList.add('cx-offi'); if (soon.length) { b.classList.add('has'); b.setAttribute('aria-label', T('Вихідний ') + T(WDS[soon[0].getDay()]) + ' ' + ('0' + soon[0].getDate()).slice(-2) + '.' + ('0' + (soon[0].getMonth() + 1)).slice(-2)); } else b.setAttribute('aria-label', T('Вихідні дні'));
+    b.title = (soon.length ? T('Вихідний ') + T(WDS[soon[0].getDay()]) + ' ' + ('0' + soon[0].getDate()).slice(-2) + '.' + ('0' + (soon[0].getMonth() + 1)).slice(-2) + '\n' : '') + T('Дні без змін: державні свята (New Year, Memorial, 4 July, Labor, Thanksgiving, Christmas) + додані вручну');
     var pop = el('div', 'cx-offp'); pop.hidden = !OFFOPEN;
     var ro = window.YQ_OFF_CAN === false;
     pop.appendChild(el('div', 'cx-offh', ro ? T('Наступні 3 тижні · вихідні позначає супервайзер, тут лише перегляд') : T('Наступні 3 тижні · натисніть день, щоб зробити вихідним або робочим · бачать усі на локації')));
@@ -10413,6 +10506,7 @@ window.YQ_TASKS = (function () {
     /* the status filters: only on «Завантаження» */
     dfr.textContent = ''; dfr.hidden = CTAB !== 'cload';
     if (dfr.parentNode !== fr) fr.insertBefore(dfr, st);
+    var osl = document.getElementById('offSlot'); if (osl && dfr.nextSibling !== osl) fr.insertBefore(osl, dfr.nextSibling);
     var inL = items.filter(function (it) { return FILTER === 'all' || (it.c ? it.c.code : it.t.code) === FILTER; });
     var cn = {}; CF.forEach(function (f) { cn[f[0]] = inL.filter(function (it) { return it.c && cfOk(f[0], it, now); }).length; });
     cn.prob = inL.filter(function (it) { return cfOk('prob', it, now); }).length;
