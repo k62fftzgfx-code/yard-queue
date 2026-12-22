@@ -2615,6 +2615,17 @@ span.tk-pi { cursor: default; }
 .ps-rb:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
 
 .tk-mgr { flex-basis: 100%; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+
+/* the report on top of the shift window; «Передача зміни» lives there, not on the main page */
+#trucks { display: none !important; }
+.ps-rep { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--fg) 4%, transparent); }
+.ps-kv { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ps-kv span { color: var(--muted); font-size: 11.5px; } .ps-kv b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.ps-people { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.ps-pp { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; } .ps-pp b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ps-acts { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.ps-acts .ps-cp { margin-left: 0; }
+@media (max-width: 480px) { .ps-rep { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -2647,7 +2658,7 @@ span.tk-pi { cursor: default; }
       <div class="qhist" id="qhist" hidden></div>
     </div>
     <nav class="chips" id="tabs" aria-label="Розділи"></nav>
-    <button class="psbtn" id="prevShBtn" type="button" title="Що зроблено: поточна і попередні зміни" aria-label="Що зроблено за зміни"><i class="ti ti-history" aria-hidden="true"></i></button>
+    <button class="psbtn" id="prevShBtn" type="button" title="Звіт зміни" aria-label="Звіт зміни"><i class="ti ti-report-analytics" aria-hidden="true"></i></button>
   </div>
   <div class="tabrow filterrow" id="filterRow">
     <nav class="chips" id="days" aria-label="Фільтр за терміналом"></nav>
@@ -6054,6 +6065,7 @@ window.YQ_TASKS = (function () {
       }
       var est = Math.max.apply(null, lo.concat(cand ? [cand] : []));
       if (!est || est >= dn) return;
+      if (dn - est < 20 * 60000 || dn - est > 4 * 3600000) return; /* not believable — show only the finish */
       r.off = est; r.offEst = true; delete r.offFrom;
     });
   }
@@ -6848,13 +6860,62 @@ window.YQ_TASKS = (function () {
   function psClose() { if (PS.el) PS.el.remove(); PS.el = null; }
   function psList(now) { var seen = {}; return shiftsIn(now - 6 * 24 * H1, now + 1).filter(function (x) { if (x.s > now || seen[x.s]) return false; seen[x.s] = 1; return true; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 15); }
   function psDay(ts) { var d = new Date(ts); return WD[d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  /* the report on top of the window: totals, people, pace, on time, handed over; «Копіювати звіт»; on the current shift — «Передача зміни» */
+  function psReport(x, now, box) {
+    var evT = (state.ev && state.ev.trips) || {}, inT = {}; (state.allT || []).forEach(function (t) { inT[t.trip.toUpperCase()] = t; });
+    var rec = (state.shifts || {})[x.s] || null, end = Math.min(x.e, now);
+    var un = Object.keys(evT).filter(function (k) { var r = evT[k]; return r.unl && r.unl >= x.s && r.unl <= end && !(r.unlUndo && r.unlUndo > r.unl); });
+    var pal = 0, people = {}, late = 0, ontime = 0, exact = [];
+    un.forEach(function (k) {
+      var t = inT[k], r = evT[k], p = t ? t.pallets || 0 : 0; pal += p;
+      var names = {}; if (t) (t.ships || []).forEach(function (s) { String(s.loadedBy || '').split(/[,&\/]+/).forEach(function (n) { n = n.trim(); if (n) names[n] = 1; }); });
+      var nn = Object.keys(names); nn.forEach(function (n) { var q = people[n] = people[n] || { tr: 0, pal: 0 }; q.tr++; q.pal += p / nn.length; });
+      if (r.off && !r.offEst && !r.offFrom) exact.push(r.unl - r.off);
+      var sb = t ? startBy(t) : null, st = r.off || r.unl;
+      if (sb) { if (st > sb + 15 * 60000) late++; else ontime++; }
+    });
+    var CL = window.YQ_CX_CLOG || [], DONE = /^(LOADED|PN|DISPATCHED|IN TRANSIT|SCALED)/, ld = {};
+    CL.forEach(function (ev) { var u = String(ev.now || '').trim().toUpperCase(); if (ev.at >= x.s && ev.at <= end && DONE.test(u) && !DONE.test(String(ev.was || '').toUpperCase())) ld[ev.trip] = 1; });
+    var lk = Object.keys(ld), nH = lk.filter(function (k) { return !/-I-/.test(k); }).length, nI = lk.length - nH;
+    var nPeople = rec && rec.total ? rec.total : Object.keys(people).length;
+    var avg = exact.length ? exact.reduce(function (a, b) { return a + b; }, 0) / exact.length : null;
+    var S0 = window.YQ_STATS && window.YQ_STATS.summary, handed = S0 && S0.s && Math.abs(S0.s - x.s) < 60000 ? S0 : null;
+    var rows = [
+      [yqT('Розвантажено'), un.length + (rec && rec.plan ? yqT(' з ') + rec.plan + ' (' + Math.round(un.length / rec.plan * 100) + '%)' : '') + (pal ? ' · ' + pal + yqT(' пал.') : '')],
+      [yqT('Консолідації'), lk.length ? [nH ? nH + yqT(' хайв.') : '', nI ? nI + yqT(' конт.') : ''].filter(Boolean).join(' · ') : (CL.length ? '0' : yqT('немає даних'))],
+      [yqT('Людей на зміні'), nPeople ? nPeople + yqT(' (без супервайзерів)') : '—'],
+      [yqT('На людину'), nPeople && un.length ? (Math.round(un.length / nPeople * 10) / 10) + yqT(' трейл. · ') + Math.round(pal / nPeople) + yqT(' пал.') : '—'],
+      [yqT('Середній час розвантаження'), avg ? durTxt(avg) + ' (' + exact.length + yqT(' з точним часом)') : yqT('немає точних даних')],
+      [yqT('Вчасно / із запізненням'), ontime || late ? ontime + ' / ' + late : '—']
+    ];
+    if (handed && handed.open) rows.push([yqT('Перейшло на наступну'), handed.open + (handed.openTrips ? ': ' + handed.openTrips : '')]);
+    var rp = el('div', 'ps-rep');
+    rows.forEach(function (r) { var d = el('div', 'ps-kv'); d.appendChild(el('span', null, r[0])); d.appendChild(el('b', null, r[1])); rp.appendChild(d); });
+    var pk = Object.keys(people).sort(function (a, b) { return people[b].pal - people[a].pal; });
+    if (pk.length) {
+      var pt = el('div', 'ps-people');
+      pk.forEach(function (n) { var q = people[n], d = el('div', 'ps-pp'); d.appendChild(el('span', null, n)); d.appendChild(el('b', null, q.tr + yqT(' трейл. · ') + Math.round(q.pal) + yqT(' пал.'))); pt.appendChild(d); });
+      rp.appendChild(pt);
+    }
+    var acts = el('div', 'ps-acts');
+    var title = PS.el.querySelector('.ps-t').textContent;
+    var txt = [yqT('Звіт зміни · ') + title].concat(rows.map(function (r) { return r[0] + ': ' + r[1]; })).concat(pk.length ? [yqT('По людях:')].concat(pk.map(function (n) { return '  ' + n + ' — ' + people[n].tr + yqT(' трейл., ') + Math.round(people[n].pal) + yqT(' пал.'); })) : []).join('\n');
+    var cp = el('button', 'ps-cp', '⧉ ' + yqT('Копіювати звіт')); cp.type = 'button';
+    cp.addEventListener('click', function () { try { navigator.clipboard.writeText(txt); } catch (e) {} cp.textContent = yqT('Скопійовано ✓'); setTimeout(function () { cp.textContent = '⧉ ' + yqT('Копіювати звіт'); }, 1500); });
+    acts.appendChild(cp);
+    var tb = document.getElementById('trucks');
+    if (x.e > now && tb) { var hb = el('button', 'ps-cp', '⬇ ' + yqT('Передача зміни')); hb.type = 'button'; hb.title = tb.title || ''; hb.addEventListener('click', function () { tb.click(); }); acts.appendChild(hb); }
+    rp.appendChild(acts);
+    box.appendChild(rp);
+  }
   function psRender() {
     var now = Date.now(), L = psList(now); if (!L.length || !PS.el) return;
     PS.i = Math.max(0, Math.min(PS.i, L.length - 1));
     var x = L[PS.i], box = PS.el.querySelector('.ps-body'); box.textContent = '';
     PS.el.querySelector('.ps-t').textContent = x.icon + ' ' + psDay(x.s) + ' ' + hm(x.s) + ' – ' + psDay(x.e) + ' ' + hm(x.e);
     PS.el.querySelector('.ps-prev').disabled = PS.i >= L.length - 1; PS.el.querySelector('.ps-next').disabled = PS.i <= 0;
-    PS.el.querySelector('.ps-tw small').textContent = x.e > now ? yqT('Поточна зміна') : yqT('Попередня зміна');
+    PS.el.querySelector('.ps-tw small').textContent = x.e > now ? yqT('Звіт · поточна зміна') : yqT('Звіт · попередня зміна');
+    psReport(x, now, box);
     if (x.e > now) {
       /* the current shift: what is done so far (the former strips over the lists) */
       [['D', yqT('Розвантаження')], ['C', yqT('Консолідація')]].forEach(function (k) {
@@ -6916,7 +6977,7 @@ window.YQ_TASKS = (function () {
     var hd = el('div', 'ps-hd');
     var pb = el('button', 'ps-prev'); pb.type = 'button'; pb.setAttribute('aria-label', yqT('Раніша зміна')); pb.textContent = '‹';
     var nb = el('button', 'ps-next'); nb.type = 'button'; nb.setAttribute('aria-label', yqT('Пізніша зміна')); nb.textContent = '›';
-    var tt = el('div', 'ps-tw'); tt.appendChild(el('small', null, yqT('Попередня зміна'))); tt.appendChild(el('b', 'ps-t', ''));
+    var tt = el('div', 'ps-tw'); tt.appendChild(el('small', null, yqT('Звіт зміни'))); tt.appendChild(el('b', 'ps-t', ''));
     var xb = el('button', 'ps-x'); xb.type = 'button'; xb.setAttribute('aria-label', yqT('Закрити')); xb.textContent = '✕';
     hd.appendChild(pb); hd.appendChild(tt); hd.appendChild(nb); hd.appendChild(xb);
     w.appendChild(hd); w.appendChild(el('div', 'ps-body')); ov.appendChild(w); document.body.appendChild(ov); PS.el = ov;
