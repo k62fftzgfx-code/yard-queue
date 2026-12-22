@@ -6015,10 +6015,48 @@ window.YQ_TASKS = (function () {
         var items = evLog.concat((cs.exists && cs.data().items) || []).slice(0, 150);
         await cRef.set({ items: items }); state.changes = items;
       }
-      state.ev = doc; render();
+      state.ev = doc; applyHist(); render();
     } catch (e) {}
   }
   /* "14:05", or "між Сб 23:10 і 07:05" when nobody had the page open for a while. */
+  /* the script's History (it reads the board every 5 min, page open or not): real times of yard / start / finish, and the first
+     edit on a trailer's rows. They replace the page's own «first seen» times. When OFFLOADING was never set, the start is
+     estimated (offEst): the first edit on its rows, else the end of the same person's previous trailer, never before YARD or
+     the shift start — shown with «≈» and kept out of the pace figures. */
+  var HIST = { at: 0, busy: false };
+  function pullHist() {
+    var call = window.YQ_TASKS && YQ_TASKS.call; if (!call || HIST.busy || Date.now() - HIST.at < 4 * 60000) return;
+    HIST.busy = true;
+    call('histRange', { days: 8 }).then(function (r) { HIST.busy = false; HIST.at = Date.now(); if (r && r.on) { state.hr = r.events || []; applyHist(); render(); } }, function () { HIST.busy = false; HIST.at = Date.now(); });
+  }
+  function applyHist() {
+    if (!state.hr || !state.ev) return;
+    var trips = state.ev.trips = state.ev.trips || {}, by = {};
+    state.hr.forEach(function (e) { (by[e.trip] = by[e.trip] || []).push(e); });
+    var loaders = {}; (state.allT || []).forEach(function (t) { var n = {}; (t.ships || []).forEach(function (s) { String(s.loadedBy || '').split(/[,&\/]+/).forEach(function (x) { x = x.trim(); if (x) n[x] = 1; }); }); loaders[t.trip.toUpperCase()] = Object.keys(n); });
+    var doneAt = {};
+    Object.keys(by).forEach(function (k) { var d = by[k].filter(function (e) { return e.kind === 'done'; }); if (d.length) doneAt[k] = d[d.length - 1].at; });
+    Object.keys(by).forEach(function (k) {
+      var ev = by[k].sort(function (a, b) { return a.at - b.at; }), r = trips[k] = trips[k] || {};
+      var dn = doneAt[k] || null, last = function (kind, before) { var x = ev.filter(function (e) { return e.kind === kind && (!before || e.at <= before); }); return x.length ? x[x.length - 1] : null; };
+      var yd = last('yard', dn || Infinity); if (yd && !r.yard) { r.yard = yd.at; delete r.yardFrom; }
+      if (dn) { r.unl = dn; delete r.unlFrom; delete r.unlUndo; }
+      var st = last('start', dn || Infinity);
+      if (st) { r.off = st.at; delete r.offFrom; delete r.offEst; return; }
+      if (!dn || (r.off && !r.offEst && !r.offFrom)) return;
+      var lo = [yd ? yd.at : 0], sh0 = window.YQ_SHIFTX && window.YQ_SHIFTX.of ? window.YQ_SHIFTX.of(dn) : null; if (sh0 && sh0.s) lo.push(sh0.s);
+      var cand = null, ed = ev.filter(function (e) { return e.kind === 'edit' && e.at < dn && dn - e.at < 12 * 3600000; })[0];
+      if (ed) cand = ed.at;
+      else {
+        var mine = loaders[k] || [], prevEnd = 0;
+        if (mine.length) Object.keys(doneAt).forEach(function (o) { if (o === k) return; var t = doneAt[o]; if (t < dn && dn - t < 12 * 3600000 && (loaders[o] || []).some(function (n) { return mine.indexOf(n) >= 0; })) prevEnd = Math.max(prevEnd, t); });
+        if (prevEnd) cand = prevEnd;
+      }
+      var est = Math.max.apply(null, lo.concat(cand ? [cand] : []));
+      if (!est || est >= dn) return;
+      r.off = est; r.offEst = true; delete r.offFrom;
+    });
+  }
   function evTime(ts, from) {
     if (!ts) return '';
     if (from && ts - from > 20 * 60000) return yqT('між ') + fmtTime(from) + yqT(' і ') + (localDay(from) === localDay(ts) ? hm(ts) : fmtTime(ts));
@@ -6091,7 +6129,7 @@ window.YQ_TASKS = (function () {
       else if (e.kind === 'st') add(e.at, '', yqT('Статус: ') + (e.from || '—') + ' → ' + (e.to || '—'));
     });
     tk.forEach(function (x) { add(x.assignedAt, '', yqT('Призначив ') + (x.by || '—') + (x.names ? ' → ' + x.names : '')); });
-    if (!stE && pe.off) add(pe.off, 'b', 'OFFLOADING · ' + yqT('старт розвантаження'), yqT('за сторінкою'));
+    if (!stE && pe.off) add(pe.off, 'b', pe.offEst ? '≈ ' + yqT('старт розвантаження (орієнтовно)') : 'OFFLOADING · ' + yqT('старт розвантаження'), pe.offEst ? yqT('OFFLOADING не ставили: за першою правкою на рядках або кінцем попереднього трейлера') : yqT('за сторінкою'));
     if (!dnE && pe.unl) add(pe.unl, 'g', 'UNLOADED', yqT('за сторінкою'));
     if (sb) add(sb, startAt && startAt > sb + 10 * 60000 ? 'r' : '', yqT('«Почати до»: треба було почати розвантаження'), t.ready ? yqT('від дедлайну ') + fmtTime(t.ready) : '');
     items.sort(function (a, b) { return a.at - b.at; });
@@ -6847,8 +6885,8 @@ window.YQ_TASKS = (function () {
     var sec = function (title, line) { var s = el('div', 'ps-sec'); var hd = el('div', 'ps-sh'); hd.appendChild(el('b', null, title)); if (line) hd.appendChild(el('span', null, line)); s.appendChild(hd); box.appendChild(s); return s; };
     var s1 = sec(yqT('Розвантаження'), nU ? yqT('розвантажено ') + (rec && rec.plan ? nU + yqT(' з ') + rec.plan + ' (' + Math.round(nU / rec.plan * 100) + '%)' : nU) + (pal || (rec && rec.pal) ? ' · ' + (pal || rec.pal) + yqT(' пал.') : '') : yqT('немає даних'));
     un.forEach(function (k) {
-      var r = evT[k], st = r.off ? (r.offFrom ? (r.off + r.offFrom) / 2 : r.off) : null, row = el('div', 'ps-row');
-      row.appendChild(el('b', null, k)); row.appendChild(el('span', 'ps-tm', (st ? hm(st) + ' → ' : '') + hm(r.unl) + (st ? ' · ' + durTxt(r.unl - st) : '')));
+      var r = evT[k], st = r.off ? (r.offFrom ? (r.off + r.offFrom) / 2 : r.off) : null, row = el('div', 'ps-row'), ap = r.offEst ? '≈ ' : '';
+      row.appendChild(el('b', null, k)); row.appendChild(el('span', 'ps-tm', (st ? ap + hm(st) + ' → ' : '— → ') + hm(r.unl) + (st ? ' · ' + ap + durTxt(r.unl - st) : '')));
       var w = whoOf(k); if (w) row.appendChild(el('span', 'ps-who', w));
       if (inT[k] && inT[k].pallets) row.appendChild(el('span', 'ps-pal', inT[k].pallets + yqT(' пал.')));
       s1.appendChild(row);
@@ -7271,7 +7309,7 @@ window.YQ_TASKS = (function () {
     /* how long one trailer takes: the page's own history, start -> UNLOADED, optionally per pallet */
     var hist = [];
     Object.keys(evT).forEach(function (k) {
-      var r = evT[k], st0 = r.off ? (r.offFrom ? (r.off + r.offFrom) / 2 : r.off) : null;
+      var r = evT[k], st0 = r.off && !r.offEst ? (r.offFrom ? (r.off + r.offFrom) / 2 : r.off) : null;
       if (!st0 || !r.unl || r.unl <= st0) return;
       var d0 = r.unl - (r.unlFrom ? (r.unl - r.unlFrom) / 2 : 0) - st0;
       if (d0 < 0.3 * H1 || d0 > 10 * H1) return;
@@ -7285,7 +7323,7 @@ window.YQ_TASKS = (function () {
     var perPal = true;
     var durOf = function (t) { return unlDur(t, D); };
     state.unlD = D;
-    var startOf = function (r) { return r.off ? (r.offFrom ? (r.off + r.offFrom) / 2 : r.off) : (r.pre === 'OFFLOADING' && r.since ? r.since : null); };
+    var startOf = function (r) { return r.off && !r.offEst ? (r.offFrom ? (r.off + r.offFrom) / 2 : r.off) : (r.pre === 'OFFLOADING' && r.since ? r.since : null); };
 
     /* how many trailers were unloaded at the same time this shift (the most seen), unless the shift lead set it */
     var maxObs = 0;
@@ -8392,6 +8430,7 @@ window.YQ_TASKS = (function () {
       state.groups = groups; state.source = 'live'; state.at = Date.now(); state.notice = null; state.autoOk = true;
       pullSam();
       syncEvents();
+      pullHist();
       if (window.YQ_GH_CAN && !state.locChecked) { state.locChecked = true; checkLocs(false); }
     } catch (e) {
       var code = e && e.code;
@@ -8863,7 +8902,7 @@ window.YQ_TASKS = (function () {
   claude.use('db').then(function (db) {
     if (!db) return;
     samDb = db; pullSam();
-    db.doc(YQ_LOC.db + '/events').onSnapshot(function (s) { if (s.exists) { state.ev = s.data(); render(); } }, function () {});
+    db.doc(YQ_LOC.db + '/events').onSnapshot(function (s) { if (s.exists) { state.ev = s.data(); applyHist(); render(); } }, function () {});
     if (!SAM_API) db.doc(YQ_LOC.db + '/samsara').onSnapshot(function (s) { state.sam = (s.exists && s.data().map) || {}; render(); }, function () {});
     db.doc(YQ_LOC.db + '/shifts').onSnapshot(function (s) { /* a plain copy: what the db hands over may be read-only */ try { state.shifts = JSON.parse(JSON.stringify((s.exists && s.data().map) || {})); } catch (e) { state.shifts = {}; } render(); }, function () {});
     state.db = db;
