@@ -3125,6 +3125,7 @@ function parseBoard(XLSX, wb) {
             unitInDeadline: !str(r[2]) && typeof r[3] === 'number' && r[3] >= 10000,
             mode: str(r[20]).toUpperCase(),
             loadedBy: str(r[5]),
+            loader: str(r[30]), /* the person's name (old AE, column G from sheet 48); loadedBy above is the shift «Shift A/B» */
             parts: [{ trip: g.trip, pallets: hu, storage: str(r[4]), own: str(r[4]) }],
             outGroup: outGrp[i] || ''
           };
@@ -6044,7 +6045,7 @@ window.YQ_TASKS = (function () {
     if (!state.hr || !state.ev) return;
     var trips = state.ev.trips = state.ev.trips || {}, by = {};
     state.hr.forEach(function (e) { (by[e.trip] = by[e.trip] || []).push(e); });
-    var loaders = {}; (state.allT || []).forEach(function (t) { var n = {}; (t.ships || []).forEach(function (s) { String(s.loadedBy || '').split(/[,&\/]+/).forEach(function (x) { x = x.trim(); if (x) n[x] = 1; }); }); loaders[t.trip.toUpperCase()] = Object.keys(n); });
+    var loaders = {}; (state.allT || []).forEach(function (t) { var n = {}; (t.ships || []).forEach(function (s) { String(s.loader || '').split(/[,&\/]+/).forEach(function (x) { x = x.trim(); if (x) n[x] = 1; }); }); loaders[t.trip.toUpperCase()] = Object.keys(n); });
     var doneAt = {};
     Object.keys(by).forEach(function (k) { var d = by[k].filter(function (e) { return e.kind === 'done'; }); if (d.length) doneAt[k] = d[d.length - 1].at; });
     Object.keys(by).forEach(function (k) {
@@ -6868,7 +6869,7 @@ window.YQ_TASKS = (function () {
     var pal = 0, people = {}, late = 0, ontime = 0, exact = [];
     un.forEach(function (k) {
       var t = inT[k], r = evT[k], p = t ? t.pallets || 0 : 0; pal += p;
-      var names = {}; if (t) (t.ships || []).forEach(function (s) { String(s.loadedBy || '').split(/[,&\/]+/).forEach(function (n) { n = n.trim(); if (n) names[n] = 1; }); });
+      var names = {}; if (t) (t.ships || []).forEach(function (s) { String(s.loader || '').split(/[,&\/]+/).forEach(function (n) { n = n.trim(); if (n) names[n] = 1; }); });
       var nn = Object.keys(names); nn.forEach(function (n) { var q = people[n] = people[n] || { tr: 0, pal: 0 }; q.tr++; q.pal += p / nn.length; });
       if (r.off && !r.offEst && !r.offFrom) exact.push(r.unl - r.off);
       var sb = t ? startBy(t) : null, st = r.off || r.unl;
@@ -6877,14 +6878,15 @@ window.YQ_TASKS = (function () {
     var CL = window.YQ_CX_CLOG || [], DONE = /^(LOADED|PN|DISPATCHED|IN TRANSIT|SCALED)/, ld = {};
     CL.forEach(function (ev) { var u = String(ev.now || '').trim().toUpperCase(); if (ev.at >= x.s && ev.at <= end && DONE.test(u) && !DONE.test(String(ev.was || '').toUpperCase())) ld[ev.trip] = 1; });
     var lk = Object.keys(ld), nH = lk.filter(function (k) { return !/-I-/.test(k); }).length, nI = lk.length - nH;
+    var nU = Math.max(un.length, rec && rec.done ? rec.done : 0); /* the same count as the list below (the page's shift record may know more) */
     var nPeople = rec && rec.total ? rec.total : Object.keys(people).length;
     var avg = exact.length ? exact.reduce(function (a, b) { return a + b; }, 0) / exact.length : null;
     var S0 = window.YQ_STATS && window.YQ_STATS.summary, handed = S0 && S0.s && Math.abs(S0.s - x.s) < 60000 ? S0 : null;
     var rows = [
-      [yqT('Розвантажено'), un.length + (rec && rec.plan ? yqT(' з ') + rec.plan + ' (' + Math.round(un.length / rec.plan * 100) + '%)' : '') + (pal ? ' · ' + pal + yqT(' пал.') : '')],
+      [yqT('Розвантажено'), nU + (rec && rec.plan ? yqT(' з ') + rec.plan + ' (' + Math.round(nU / rec.plan * 100) + '%)' : '') + (pal ? ' · ' + pal + yqT(' пал.') : '')],
       [yqT('Консолідації'), lk.length ? [nH ? nH + yqT(' хайв.') : '', nI ? nI + yqT(' конт.') : ''].filter(Boolean).join(' · ') : (CL.length ? '0' : yqT('немає даних'))],
       [yqT('Людей на зміні'), nPeople ? nPeople + yqT(' (без супервайзерів)') : '—'],
-      [yqT('На людину'), nPeople && un.length ? (Math.round(un.length / nPeople * 10) / 10) + yqT(' трейл. · ') + Math.round(pal / nPeople) + yqT(' пал.') : '—'],
+      [yqT('На людину'), nPeople && nU ? (Math.round(nU / nPeople * 10) / 10) + yqT(' трейл. · ') + Math.round(pal / nPeople) + yqT(' пал.') : '—'],
       [yqT('Середній час розвантаження'), avg ? durTxt(avg) + ' (' + exact.length + yqT(' з точним часом)') : yqT('немає точних даних')],
       [yqT('Вчасно / із запізненням'), ontime || late ? ontime + ' / ' + late : '—']
     ];
