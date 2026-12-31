@@ -2659,6 +2659,14 @@ span.tk-pi { cursor: default; }
 .ps-kv { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ps-kv span { color: var(--muted); font-size: 11.5px; } .ps-kv b { font-size: 14px; font-variant-numeric: tabular-nums; }
 .ps-people { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.ps-why { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.ps-whyl { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.ps-wr { display: grid; grid-template-columns: 112px 1fr; gap: 2px 10px; align-items: baseline; }
+.ps-wr b { font-variant-numeric: tabular-nums; color: var(--fg); }
+.ps-wr span { color: var(--fg); }
+.ps-wr small { grid-column: 2; color: var(--muted); font-size: 11.5px; }
+.ps-wr.warn span { color: var(--warn); font-weight: 600; }
+.ps-wr.grey span { color: var(--muted); }
 .ps-oth { opacity: .6; } .ps-oh { font-size: 11px; color: var(--muted); }
 .ps-pp { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; } .ps-pp b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ps-acts { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
@@ -6941,6 +6949,58 @@ window.YQ_TASKS = (function () {
       return !!(nxt && r.unl > x.e && r.unl < x.e + H1 && r.unl <= Date.now() && psSpill(k, x.e, x, nxt, inT));
     });
   }
+  /* why a consolidation was left for the next shift — only reasons that hold:
+     1 a load was not on the yard by the shift's end; 2 the last load came too late to load it even with two people;
+     3 the shift was busy to its end (no hands); 4 none of these: everything was there and the work stopped early */
+  function psWhy(x, trips, CL, evT) {
+    var CX = window.YQ_CX, D = CX && CX.data ? CX.data() : null;
+    if (!D || !window.YQ_CX_BUILD) return Promise.resolve(null);
+    var M; try { M = window.YQ_CX_BUILD(D, new Date()); } catch (e) { return Promise.resolve(null); }
+    var all = {}; M.active.concat(M.noDrv, M.cont, M.done).forEach(function (c) { all[String(c.trip).toUpperCase()] = c; });
+    var DN = /^(LOADED|PN|DISPATCHED|IN TRANSIT|SCALED|IG)/i, s0 = x.s, e0 = x.e, MIN = 60000;
+    /* the shift's own pace: minutes per pallet of the consolidations it loaded (start → done in its hours) */
+    var stA = {}, rates = [], busy = 0, runAtEnd = {};
+    CL.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (ev) {
+      var u = String(ev.now || '').trim().toUpperCase(), k = String(ev.trip || '').toUpperCase();
+      if (/^LOADING$/.test(u)) { stA[k] = ev.at; if (ev.at >= s0 && ev.at <= e0) busy = Math.max(busy, ev.at); }
+      if (DN.test(u) && !DN.test(String(ev.was || '').toUpperCase())) {
+        if (ev.at >= s0 && ev.at <= e0) busy = Math.max(busy, ev.at);
+        var a = stA[k], c = all[k], pl = c && CX.palOf ? CX.palOf(c) : 0;
+        if (a && ev.at >= s0 && ev.at <= e0 && pl > 0 && ev.at - a > 15 * MIN && ev.at - a < 6 * 3600000) rates.push((ev.at - a) / pl);
+        if (a && a < e0 && ev.at > e0) runAtEnd[k] = a;
+        delete stA[k];
+      }
+    });
+    Object.keys(stA).forEach(function (k) { if (stA[k] < e0) runAtEnd[k] = stA[k]; });
+    if (Object.keys(runAtEnd).some(function (k) { return trips.indexOf(k) < 0 && runAtEnd[k] >= s0 - 6 * 3600000; })) busy = e0;
+    Object.keys(evT || {}).forEach(function (k) { var r = evT[k]; if (r.unl && r.unl >= s0 && r.unl <= e0) busy = Math.max(busy, r.unl); });
+    rates.sort(function (a, b) { return a - b; });
+    var perPal = rates.length ? rates[rates.length >> 1] : 4 * MIN;
+    var hm2 = function (ts) { var d = new Date(ts); return (d.getDate() !== new Date(e0).getDate() ? WD[d.getDay()] + ' ' : '') + hm(ts); };
+    var dur = function (ms) { var m = Math.round(ms / MIN); return m < 60 ? m + yqT(' хв') : Math.floor(m / 60) + yqT(' год') + (m % 60 ? ' ' + m % 60 + yqT(' хв') : ''); };
+    var hist = window.YQ_TASKS && YQ_TASKS.call ? YQ_TASKS.call('history', { trips: trips }).then(function (r) { return r.events || []; }, function () { return []; }) : Promise.resolve([]);
+    return hist.then(function (evs) {
+      return trips.map(function (k) {
+        var c = all[k];
+        if (!c) return { trip: k, cls: 'grey', txt: yqT('консолідації вже немає на 3.2'), sub: '' };
+        var yd = {}; evs.forEach(function (e) { if (String(e.trip).toUpperCase() === k && e.kind === 'cyd' && e.note && !yd[e.note]) yd[e.note] = e.at; });
+        var miss = [], last = 0, unknown = false;
+        c.loads.forEach(function (o) {
+          var at = yd[o.pro];
+          if (at && at <= e0) { last = Math.max(last, at); return; }
+          if (!at && o.ls && o.ls.yd) { unknown = true; return; } /* on the yard now, the time is not in the log: before the log started */
+          miss.push(o);
+        });
+        var pal = CX.palOf ? CX.palOf(c) : 0, need1 = pal * perPal, need2 = need1 / 2;
+        var sub = pal ? yqT('≈') + dur(need1) + yqT(' на 1 людину · ≈') + dur(need2) + yqT(' на 2') : '';
+        if (runAtEnd[k]) return { trip: k, cls: 'ok', txt: yqT('почали о ') + hm2(runAtEnd[k]) + yqT(', не встигли закінчити до кінця зміни'), sub: sub };
+        if (miss.length) return { trip: k, cls: 'ok', txt: yqT('бракувало ') + miss.length + yqT(' з ') + c.loads.length + ': ' + miss.slice(0, 3).map(function (o) { return o.pro + (yd[o.pro] ? yqT(' (на ярді ') + hm2(yd[o.pro]) + ')' : ''); }).join(', ') + (miss.length > 3 ? '…' : ''), sub: '' };
+        if (last && last > e0 - need2) return { trip: k, cls: 'ok', txt: yqT('останній вантаж на ярді лише о ') + hm2(last) + yqT(' — не встигли б і вдвох'), sub: sub };
+        if (busy >= e0 - 30 * MIN) return { trip: k, cls: 'ok', txt: yqT('не вистачило потужностей: зміна працювала до ') + hm2(Math.min(busy, e0)), sub: sub };
+        return { trip: k, cls: 'warn', txt: '⚠ ' + yqT('без причини: усі вантажі на ярді ') + (last && last > s0 ? yqT('з ') + hm2(last) : yqT('з початку зміни')) + (busy ? yqT(', остання робота закінчилась о ') + hm2(busy) : yqT(', за зміну нічого не вантажили')), sub: sub };
+      });
+    });
+  }
   function psReport(x, now, box) {
     var evT = (state.ev && state.ev.trips) || {}, inT = {}; (state.allT || []).forEach(function (t) { inT[t.trip.toUpperCase()] = t; });
     var rec = (state.shifts || {})[x.s] || null, end = Math.min(x.e, now);
@@ -6961,15 +7021,22 @@ window.YQ_TASKS = (function () {
     var nPeople = rec && rec.total ? rec.total : Object.keys(people).length;
     var avg = exact.length ? exact.reduce(function (a, b) { return a + b; }, 0) / exact.length : null;
     var S0 = window.YQ_STATS && window.YQ_STATS.summary, handed = S0 && S0.s && Math.abs(S0.s - x.s) < 60000 ? S0 : null;
+    /* the consolidation plan of the shift: what it loaded + what was left open at its end (an ended shift: the script's summary;
+       the current one: the consolidation tab's plan) */
+    var openC = null;
+    if (x.e <= now && handed) openC = String(handed.openTrips || '').split(/[,\s]+/).filter(function (q) { return /^[A-Z]{3}-\d+-[HI]-\d+$/i.test(q); }).map(function (q) { return q.toUpperCase(); });
+    else if (x.e > now && window.YQ_CX_SHIFT) { try { var xsP = window.YQ_CX_SHIFT(x.s); openC = xsP.trips.filter(function (q) { return !ld[q] && xsP.done.indexOf(q) < 0; }); } catch (e) { openC = null; } }
+    if (openC) openC = openC.filter(function (q) { return !ld[q]; });
+    var planC = openC ? lk.length + openC.length : 0;
     var rows = [
       [yqT('Розвантажено'), nU + (rec && rec.plan ? yqT(' з ') + rec.plan + ' (' + Math.round(nU / rec.plan * 100) + '%)' : '') + (pal ? ' · ' + pal + yqT(' пал.') : '')],
-      [yqT('Консолідації'), lk.length ? [nH ? nH + yqT(' хайв.') : '', nI ? nI + yqT(' конт.') : ''].filter(Boolean).join(' · ') : (CL.length ? '0' : yqT('немає даних'))],
+      [yqT('Консолідації'), (planC ? lk.length + yqT(' з ') + planC + ' (' + Math.round(lk.length / planC * 100) + '%)' : (lk.length ? String(lk.length) : (CL.length ? '0' : yqT('немає даних')))) + (lk.length ? ' · ' + [nH ? nH + yqT(' хайв.') : '', nI ? nI + yqT(' конт.') : ''].filter(Boolean).join(' · ') : '')],
       [yqT('Людей на зміні'), nPeople ? nPeople + yqT(' (без супервайзерів)') : '—'],
       [yqT('На людину'), nPeople && nU ? (Math.round(nU / nPeople * 10) / 10) + yqT(' трейл. · ') + Math.round(pal / nPeople) + yqT(' пал.') : '—'],
       [yqT('Середній час розвантаження'), avg ? durTxt(avg) + ' (' + exact.length + yqT(' з точним часом)') : yqT('немає точних даних')],
       [yqT('Вчасно / із запізненням'), ontime || late ? ontime + ' / ' + late : '—']
     ];
-    if (handed && handed.open) rows.push([yqT('Перейшло на наступну'), handed.open + (handed.openTrips ? ': ' + handed.openTrips : '')]);
+    if (x.e <= now && openC && openC.length) rows.push([yqT('Перейшло на наступну'), String(openC.length)]);
     var rp = el('div', 'ps-rep');
     rows.forEach(function (r) { var d = el('div', 'ps-kv'); d.appendChild(el('span', null, r[0])); d.appendChild(el('b', null, r[1])); rp.appendChild(d); });
     var pk = Object.keys(people).sort(function (a, b) { return people[b].pal - people[a].pal; });
@@ -6985,11 +7052,24 @@ window.YQ_TASKS = (function () {
       ok.forEach(function (n) { var q = others[n], d = el('div', 'ps-pp'); d.appendChild(el('span', null, n)); d.appendChild(el('b', null, q.tr + yqT(' трейл.'))); po.appendChild(d); });
       rp.appendChild(po);
     }
+    var whyTxt = '';
+    if (x.e <= now && openC && openC.length) {
+      var wb = el('div', 'ps-why'); wb.appendChild(el('div', 'ps-oh', yqT('Перейшло на наступну зміну — чому')));
+      var wl = el('div', 'ps-whyl', yqT('рахую…')); wb.appendChild(wl); rp.appendChild(wb);
+      psWhy(x, openC, CL, evT).then(function (list) {
+        wl.textContent = '';
+        if (!list) { wl.textContent = yqT('немає даних консолідації'); return; }
+        whyTxt = '\n' + yqT('Перейшло на наступну зміну:') + '\n' + list.map(function (q) { return '  ' + q.trip + ' — ' + q.txt + (q.sub ? ' (' + q.sub + ')' : ''); }).join('\n');
+        list.forEach(function (q) {
+          var d = el('div', 'ps-wr ' + q.cls); d.appendChild(el('b', null, q.trip)); d.appendChild(el('span', null, q.txt)); if (q.sub) d.appendChild(el('small', null, q.sub)); wl.appendChild(d);
+        });
+      });
+    }
     var acts = el('div', 'ps-acts');
     var title = PS.el.querySelector('.ps-t').textContent;
     var txt = [yqT('Звіт зміни · ') + title].concat(rows.map(function (r) { return r[0] + ': ' + r[1]; })).concat(pk.length ? [yqT('По людях:')].concat(pk.map(function (n) { return '  ' + n + ' — ' + people[n].tr + yqT(' трейл., ') + Math.round(people[n].pal) + yqT(' пал.'); })) : []).concat(ok.length ? [yqT('Інші з Loaded by: ') + ok.join(', ')] : []).join('\n');
     var cp = el('button', 'ps-cp', '⧉ ' + yqT('Копіювати звіт')); cp.type = 'button';
-    cp.addEventListener('click', function () { try { navigator.clipboard.writeText(txt); } catch (e) {} cp.textContent = yqT('Скопійовано ✓'); setTimeout(function () { cp.textContent = '⧉ ' + yqT('Копіювати звіт'); }, 1500); });
+    cp.addEventListener('click', function () { try { navigator.clipboard.writeText(txt + whyTxt); } catch (e) {} cp.textContent = yqT('Скопійовано ✓'); setTimeout(function () { cp.textContent = '⧉ ' + yqT('Копіювати звіт'); }, 1500); });
     acts.appendChild(cp);
     var tb = document.getElementById('trucks');
     if (x.e > now && tb) { var hb = el('button', 'ps-cp', '⬇ ' + yqT('Передача зміни')); hb.type = 'button'; hb.title = tb.title || ''; hb.addEventListener('click', function () { tb.click(); }); acts.appendChild(hb); }
@@ -7055,7 +7135,6 @@ window.YQ_TASKS = (function () {
     });
     /* handed over (the script's summary of the last finished shift) */
     var S0 = window.YQ_STATS && window.YQ_STATS.summary;
-    if (S0 && S0.s && Math.abs(S0.s - x.s) < 60000 && S0.open) sec(yqT('Перейшло на наступну зміну'), S0.open + (S0.openTrips ? ': ' + S0.openTrips : ''));
     if (rec && rec.total) box.appendChild(el('div', 'ps-foot', yqT('Людей на зміні: ') + rec.total));
   }
   function psOpen() {
@@ -11300,7 +11379,7 @@ window.YQ_TASKS = (function () {
     if (!x) { x = el('span', 'cx-badge'); b.appendChild(x); }
     x.textContent = n; b.title = n + ' ' + T('проблем у консолідації');
   }
-  window.YQ_CX = { load: load, render: render, search: cxSearch, go: goCons, _set: function (d) { DATA = d; LAST = Date.now(); ERR = ''; render(); } };
+  window.YQ_CX = { load: load, render: render, search: cxSearch, go: goCons, data: function () { return DATA; }, palOf: function (c) { return palOf(c); }, _set: function (d) { DATA = d; LAST = Date.now(); ERR = ''; render(); } };
 })();
 
 /* ══ ШАПКА: кнопки в три групи ══ */
