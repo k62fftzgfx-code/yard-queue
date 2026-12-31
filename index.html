@@ -2659,9 +2659,15 @@ span.tk-pi { cursor: default; }
 .ps-kv { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ps-kv span { color: var(--muted); font-size: 11.5px; } .ps-kv b { font-size: 14px; font-variant-numeric: tabular-nums; }
 .ps-people { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; border-top: 1px dashed var(--line); padding-top: 6px; }
-.ps-why { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.ps-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.ps-grid .ps-row { grid-template-columns: 102px 1fr auto; padding: 3px 0; font-size: 12px; }
+.ps-empty .ps-sh { border-bottom: 0; padding-bottom: 0; }
+.ps-empty .ps-sh span { font-style: italic; }
+@media (max-width: 560px) { .ps-grid { grid-template-columns: 1fr; } }
+.ps-why { grid-column: 1 / -1; margin-top: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
 .ps-whyl { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
-.ps-wr { display: grid; grid-template-columns: 112px 1fr; gap: 2px 10px; align-items: baseline; }
+.ps-wr { display: grid; grid-template-columns: 118px 1fr; gap: 1px 10px; align-items: baseline; padding: 3px 0; border-bottom: 1px dashed color-mix(in srgb, var(--line) 70%, transparent); }
+.ps-wr:last-child { border-bottom: 0; }
 .ps-wr b { font-variant-numeric: tabular-nums; color: var(--fg); }
 .ps-wr span { color: var(--fg); }
 .ps-wr small { grid-column: 2; color: var(--muted); font-size: 11.5px; }
@@ -6952,6 +6958,17 @@ window.YQ_TASKS = (function () {
   /* why a consolidation was left for the next shift — only reasons that hold:
      1 a load was not on the yard by the shift's end; 2 the last load came too late to load it even with two people;
      3 the shift was busy to its end (no hands); 4 none of these: everything was there and the work stopped early */
+  function psCxAll() {
+    var CX = window.YQ_CX, D = CX && CX.data ? CX.data() : null, all = {};
+    if (!D || !window.YQ_CX_BUILD) return all;
+    try { var M = window.YQ_CX_BUILD(D, new Date()); M.active.concat(M.noDrv, M.cont, M.done).forEach(function (c) { all[String(c.trip).toUpperCase()] = c; }); } catch (e) {}
+    return all;
+  }
+  /* a supervisor / manager by the name written on the board (Workers: role) */
+  function psMgrName(n) {
+    var W = (window.YQ_TASKS && YQ_TASKS._s && YQ_TASKS._s.workers) || [], q = String(n || '').trim().toLowerCase();
+    return W.some(function (w) { return String(w.name || '').trim().toLowerCase() === q && /^(supervisor|admin|manager)$/i.test(String(w.role || '')); });
+  }
   function psWhy(x, trips, CL, evT) {
     var CX = window.YQ_CX, D = CX && CX.data ? CX.data() : null;
     if (!D || !window.YQ_CX_BUILD) return Promise.resolve(null);
@@ -6993,8 +7010,13 @@ window.YQ_TASKS = (function () {
         });
         var pal = CX.palOf ? CX.palOf(c) : 0, need1 = pal * perPal, need2 = need1 / 2;
         var sub = pal ? yqT('≈') + dur(need1) + yqT(' на 1 людину · ≈') + dur(need2) + yqT(' на 2') : '';
-        if (runAtEnd[k]) return { trip: k, cls: 'ok', txt: yqT('почали о ') + hm2(runAtEnd[k]) + yqT(', не встигли закінчити до кінця зміни'), sub: sub };
-        if (miss.length) return { trip: k, cls: 'ok', txt: yqT('бракувало ') + miss.length + yqT(' з ') + c.loads.length + ': ' + miss.slice(0, 3).map(function (o) { return o.pro + (yd[o.pro] ? yqT(' (на ярді ') + hm2(yd[o.pro]) + ')' : ''); }).join(', ') + (miss.length > 3 ? '…' : ''), sub: '' };
+        if (miss.length) return { trip: k, cls: 'ok', txt: yqT('бракувало ') + miss.length + yqT(' з ') + c.loads.length + ': ' + miss.slice(0, 3).map(function (o) { return o.pro + (yd[o.pro] ? yqT(' (на ярді ') + hm2(yd[o.pro]) + ')' : yqT(' (ще немає)')); }).join(', ') + (miss.length > 3 ? '…' : ''), sub: '' };
+        if (runAtEnd[k]) {
+          /* started: either there was not enough time left, or the work stopped */
+          var a0 = Math.max(runAtEnd[k], s0);
+          if (e0 - a0 < need1) return { trip: k, cls: 'ok', txt: yqT('почали о ') + hm2(runAtEnd[k]) + yqT(', не встигли закінчити до кінця зміни'), sub: sub };
+          return { trip: k, cls: 'warn', txt: '⚠ ' + yqT('почали о ') + hm2(runAtEnd[k]) + yqT(' і не закінчили, хоча часу вистачало'), sub: sub };
+        }
         if (last && last > e0 - need2) return { trip: k, cls: 'ok', txt: yqT('останній вантаж на ярді лише о ') + hm2(last) + yqT(' — не встигли б і вдвох'), sub: sub };
         if (busy >= e0 - 30 * MIN) return { trip: k, cls: 'ok', txt: yqT('не вистачило потужностей: зміна працювала до ') + hm2(Math.min(busy, e0)), sub: sub };
         return { trip: k, cls: 'warn', txt: '⚠ ' + yqT('без причини: усі вантажі на ярді ') + (last && last > s0 ? yqT('з ') + hm2(last) : yqT('з початку зміни')) + (busy ? yqT(', остання робота закінчилась о ') + hm2(busy) : yqT(', за зміну нічого не вантажили')), sub: sub };
@@ -7015,10 +7037,20 @@ window.YQ_TASKS = (function () {
       if (sb) { if (st > sb + 15 * 60000) late++; else ontime++; }
     });
     var CL = window.YQ_CX_CLOG || [], DONE = /^(LOADED|PN|DISPATCHED|IN TRANSIT|SCALED)/, ld = {};
-    CL.forEach(function (ev) { var u = String(ev.now || '').trim().toUpperCase(); if (ev.at >= x.s && ev.at <= end && DONE.test(u) && !DONE.test(String(ev.was || '').toUpperCase())) ld[ev.trip] = 1; });
+    CL.forEach(function (ev) { var u = String(ev.now || '').trim().toUpperCase(); if (ev.at >= x.s && ev.at <= end && DONE.test(u) && !DONE.test(String(ev.was || '').toUpperCase())) ld[ev.trip] = ev.at; });
     var lk = Object.keys(ld), nH = lk.filter(function (k) { return !/-I-/.test(k); }).length, nI = lk.length - nH;
     var nU = Math.max(un.length, rec && rec.done ? rec.done : 0); /* the same count as the list below (the page's shift record may know more) */
-    var nPeople = rec && rec.total ? rec.total : Object.keys(people).length;
+    /* the consolidation side: who loaded (3.2 «Loaded by», column H) and was it done before the departure */
+    var CXA = psCxAll(), cPal = 0, cOn = 0, cLate = 0, cPeople = {};
+    lk.forEach(function (k) {
+      var c = CXA[String(k).toUpperCase()]; if (!c) return;
+      cPal += window.YQ_CX && YQ_CX.palOf ? YQ_CX.palOf(c) : 0;
+      String(c.by || '').split(/[,&\/+]+| and /i).forEach(function (n) { n = n.trim(); if (n && !psMgrName(n) && cr.mine(n)) cPeople[n] = 1; });
+      var dep = c.kind === 'I' ? (c.deadline ? c.deadline.getTime() : null) : (c.trip2 && c.trip2.start && !c.trip2.noTime ? c.trip2.start.getTime() : null);
+      if (dep) { if (ld[k] <= dep) cOn++; else cLate++; }
+    });
+    var allP = {}; Object.keys(people).forEach(function (n) { if (!psMgrName(n)) allP[n] = 1; }); Object.keys(cPeople).forEach(function (n) { allP[n] = 1; });
+    var nPeople = rec && rec.total ? rec.total : Object.keys(allP).length;
     var avg = exact.length ? exact.reduce(function (a, b) { return a + b; }, 0) / exact.length : null;
     var S0 = window.YQ_STATS && window.YQ_STATS.summary, handed = S0 && S0.s && Math.abs(S0.s - x.s) < 60000 ? S0 : null;
     /* the consolidation plan of the shift: what it loaded + what was left open at its end (an ended shift: the script's summary;
@@ -7032,9 +7064,9 @@ window.YQ_TASKS = (function () {
       [yqT('Розвантажено'), nU + (rec && rec.plan ? yqT(' з ') + rec.plan + ' (' + Math.round(nU / rec.plan * 100) + '%)' : '') + (pal ? ' · ' + pal + yqT(' пал.') : '')],
       [yqT('Консолідації'), (planC ? lk.length + yqT(' з ') + planC + ' (' + Math.round(lk.length / planC * 100) + '%)' : (lk.length ? String(lk.length) : (CL.length ? '0' : yqT('немає даних')))) + (lk.length ? ' · ' + [nH ? nH + yqT(' хайв.') : '', nI ? nI + yqT(' конт.') : ''].filter(Boolean).join(' · ') : '')],
       [yqT('Людей на зміні'), nPeople ? nPeople + yqT(' (без супервайзерів)') : '—'],
-      [yqT('На людину'), nPeople && nU ? (Math.round(nU / nPeople * 10) / 10) + yqT(' трейл. · ') + Math.round(pal / nPeople) + yqT(' пал.') : '—'],
+      [yqT('На людину'), nPeople && (nU || lk.length) ? [nU ? yqT('розв. ') + (Math.round(nU / nPeople * 10) / 10) + yqT(' трейл. · ') + Math.round(pal / nPeople) + yqT(' пал.') : '', lk.length ? yqT('конс. ') + (Math.round(lk.length / nPeople * 10) / 10) + (cPal ? ' · ' + Math.round(cPal / nPeople) + yqT(' пал.') : '') : ''].filter(Boolean).join(' / ') : '—'],
       [yqT('Середній час розвантаження'), avg ? durTxt(avg) + ' (' + exact.length + yqT(' з точним часом)') : yqT('немає точних даних')],
-      [yqT('Вчасно / із запізненням'), ontime || late ? ontime + ' / ' + late : '—']
+      [yqT('Вчасно / із запізненням'), ontime || late || cOn || cLate ? [ontime || late ? yqT('розв. ') + ontime + ' / ' + late : '', cOn || cLate ? yqT('конс. ') + cOn + ' / ' + cLate : ''].filter(Boolean).join(' · ') : '—']
     ];
     if (x.e <= now && openC && openC.length) rows.push([yqT('Перейшло на наступну'), String(openC.length)]);
     var rp = el('div', 'ps-rep');
@@ -7111,8 +7143,11 @@ window.YQ_TASKS = (function () {
     var un = psUn(x, x.e, evT, inT).sort(function (a, b) { return evT[a].unl - evT[b].unl; });
     var pal = un.reduce(function (s, k) { return s + (inT[k] ? inT[k].pallets || 0 : 0); }, 0);
     var nU = Math.max(un.length, rec && rec.done ? rec.done : 0);
-    var sec = function (title, line) { var s = el('div', 'ps-sec'); var hd = el('div', 'ps-sh'); hd.appendChild(el('b', null, title)); if (line) hd.appendChild(el('span', null, line)); s.appendChild(hd); box.appendChild(s); return s; };
-    var s1 = sec(yqT('Розвантаження'), nU ? yqT('розвантажено ') + (rec && rec.plan ? nU + yqT(' з ') + rec.plan + ' (' + Math.round(nU / rec.plan * 100) + '%)' : nU) + (pal || (rec && rec.pal) ? ' · ' + (pal || rec.pal) + yqT(' пал.') : '') : yqT('немає даних'));
+    var sec = function (title, line, empty) {
+      var s = el('div', 'ps-sec' + (empty ? ' ps-empty' : '')); var hd = el('div', 'ps-sh'); hd.appendChild(el('b', null, title)); if (line) hd.appendChild(el('span', null, line)); s.appendChild(hd); box.appendChild(s);
+      var g = el('div', 'ps-grid'); s.appendChild(g); return g;
+    };
+    var s1 = sec(yqT('Розвантаження'), nU ? yqT('розвантажено ') + (rec && rec.plan ? nU + yqT(' з ') + rec.plan + ' (' + Math.round(nU / rec.plan * 100) + '%)' : nU) + (pal || (rec && rec.pal) ? ' · ' + (pal || rec.pal) + yqT(' пал.') : '') : yqT('нічого'), !un.length);
     un.forEach(function (k) {
       var r = evT[k], st = r.off ? (r.offFrom ? (r.off + r.offFrom) / 2 : r.off) : null, row = el('div', 'ps-row'), ap = r.offEst ? '≈ ' : '';
       row.appendChild(el('b', null, k)); row.appendChild(el('span', 'ps-tm', (st ? ap + hm(st) + ' → ' : '— → ') + hm(r.unl) + (st ? ' · ' + ap + durTxt(r.unl - st) : '')));
@@ -7126,10 +7161,10 @@ window.YQ_TASKS = (function () {
     var st0 = {}; CL.forEach(function (ev) { if (String(ev.now || '').trim().toUpperCase() === 'LOADING') st0[ev.trip] = ev.at; });
     var lk = Object.keys(ld).sort(function (a, b) { return ld[a] - ld[b]; });
     var nH = lk.filter(function (k) { return !/-I-/.test(k); }).length, nI = lk.length - nH;
-    var s2 = sec(yqT('Консолідація'), lk.length ? yqT('завантажено ') + [nH ? nH + yqT(' хайв.') : '', nI ? nI + yqT(' конт.') : ''].filter(Boolean).join(' · ') : (CL.length ? yqT('нічого не завантажено') : yqT('немає даних')));
+    var s2 = sec(yqT('Консолідація'), lk.length ? yqT('завантажено ') + [nH ? nH + yqT(' хайв.') : '', nI ? nI + yqT(' конт.') : ''].filter(Boolean).join(' · ') : (CL.length ? yqT('нічого') : yqT('немає даних')), !lk.length);
     lk.forEach(function (k) {
       var row = el('div', 'ps-row'), a = st0[k] && st0[k] < ld[k] ? st0[k] : null;
-      row.appendChild(el('b', null, k)); row.appendChild(el('span', 'ps-tm', (a ? hm(a) + ' → ' : '') + hm(ld[k]) + (a ? ' · ' + durTxt(ld[k] - a) : '')));
+      row.appendChild(el('b', null, k)); row.appendChild(el('span', 'ps-tm', (a ? hm(a).replace(/ (AM|PM)$/, a && new Date(a).getHours() < 12 === new Date(ld[k]).getHours() < 12 ? '' : ' $1') + '→' : '') + hm(ld[k]) + (a ? ' · ' + durTxt(ld[k] - a) : '')));
       var w = whoOf(k.toUpperCase(), 'cons'); if (w) row.appendChild(el('span', 'ps-who', w));
       s2.appendChild(row);
     });
